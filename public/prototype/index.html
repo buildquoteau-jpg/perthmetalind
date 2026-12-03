@@ -1,0 +1,2085 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hoodee — 3D Window Hood Configurator & Multi-Window Estimator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root, html.light {
+      --background: #f5f6f8;
+      --card: #ffffff;
+      --border: #dfe3e8;
+      --foreground: #14171a;
+      --muted-foreground: #5c6570;
+      --placeholder: #94a3b8;
+      --primary: #181a1f;
+      --primary-foreground: #ffffff;
+      --secondary: #eef0f3;
+      --secondary-foreground: #1f2429;
+      --success: #15803d;
+      --warning: #b45309;
+      --error: #dc2626;
+    }
+    html.dark {
+      --background: #0b0d12;
+      --card: #141821;
+      --border: #2c3445;
+      --foreground: #f8fafc;
+      --muted-foreground: #a6b2c6;
+      --placeholder: #6b778d;
+      --primary: #ffffff;
+      --primary-foreground: #0b0d12;
+      --secondary: #1e2433;
+      --secondary-foreground: #f1f5f9;
+      --success: #4ade80;
+      --warning: #fbbf24;
+      --error: #f87171;
+    }
+    html.light #pagePhotoBackdrop { display: none; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      font-size: 14px;
+    }
+    canvas { touch-action: none; }
+    @media print {
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 relative min-h-screen">
+  <!-- Outer Page Photo Backdrop ONLY (Working blocks stay 100% solid opaque!) -->
+  <div id="pagePhotoBackdrop" class="fixed inset-0 -z-10 pointer-events-none overflow-hidden no-print">
+    <img src="/media/04_9737.jpg" alt="" class="w-full h-full object-cover object-center opacity-55 scale-[1.01]" />
+    <div class="absolute inset-0 bg-gradient-to-t from-[#0b0d12]/90 via-[#0b0d12]/55 to-[#0b0d12]/65"></div>
+    <div class="absolute inset-0 bg-gradient-to-r from-[#0b0d12]/70 via-[#0b0d12]/35 to-[#0b0d12]/70"></div>
+  </div>
+  <div class="max-w-7xl mx-auto px-4 py-5 space-y-5 relative z-10">
+
+    <!-- Top Header -->
+    <header class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[var(--border)] no-print">
+      <div class="flex items-center gap-3.5">
+        <a href="/teaser" class="flex items-center gap-3 group" title="Back to Hoodee Landing Page">
+          <svg viewBox="0 0 116 56" class="h-11 w-auto text-[var(--foreground)] shrink-0" fill="none" aria-label="Hoodee Logo">
+            <path d="M12 31V11H66L90 27H36L12 11" stroke="currentColor" stroke-width="3.2" stroke-linejoin="miter" stroke-linecap="square"/>
+            <text x="10" y="51" fill="currentColor" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="22" font-weight="300" letter-spacing="0.04em">Hoodee</text>
+          </svg>
+        </a>
+        <div class="border-l border-[var(--border)] pl-3.5">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-[var(--foreground)]">Online 3D Quoting System</span>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">
+              Multi-Window v3.9
+            </span>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)]">
+            3mm (≤400mm · N2), 5mm (&gt;400mm · N3) or 6mm Blade-Edge (No Front Fold) · 1° Fall · 70mm Rear Flange · Perth Metal Industries
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="toggleTheme()" id="btnThemeToggle" class="text-xs px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] transition font-medium">
+          Light Mode
+        </button>
+        <button onclick="openFormulaModal()" class="text-xs px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] transition font-medium">
+          Pricing Formula
+        </button>
+        <button onclick="openUploadModal()" class="text-xs px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] transition font-medium">
+          Upload Plans
+        </button>
+        <button onclick="openQuoteModal()" class="text-xs px-3.5 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition font-semibold">
+          Print / Send Quote (<span id="headerWindowCount">1</span>)
+        </button>
+      </div>
+    </header>
+
+    <!-- Main 2-Column Workspace -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 no-print">
+
+      <!-- LEFT COLUMN: 3D / 2D Interactive Viewport + Technical Readout (7 cols) -->
+      <section class="lg:col-span-7 flex flex-col gap-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden flex flex-col shadow-sm">
+
+          <!-- Viewer Toolbar -->
+          <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-[var(--border)] text-xs">
+            <div class="flex items-center gap-2">
+              <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--background)] p-0.5">
+                <button id="tab3D" onclick="setViewMode('3d')" class="px-3 py-1 rounded-md font-medium transition">
+                  3D Interactive
+                </button>
+                <button id="tab2D" onclick="setViewMode('2d')" class="px-3 py-1 rounded-md font-medium transition">
+                  2D Elevation &amp; Section
+                </button>
+              </div>
+              <span id="viewportWindowBadge" class="hidden sm:inline-block px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] font-semibold">
+                Viewing: Window 1
+              </span>
+            </div>
+
+            <div id="cameraPresets" class="flex flex-wrap items-center gap-1">
+              <button onclick="setCamera('hero')" class="px-2 py-1 rounded border border-[var(--border)] hover:bg-[var(--secondary)] transition font-medium">3/4 Hero</button>
+              <button onclick="setCamera('corner')" class="px-2 py-1 rounded border border-[var(--border)] hover:bg-[var(--secondary)] transition">Corner Detail</button>
+              <button onclick="setCamera('under')" class="px-2 py-1 rounded border border-[var(--border)] hover:bg-[var(--secondary)] transition">Underside Joints</button>
+              <button onclick="setCamera('front')" class="px-2 py-1 rounded border border-[var(--border)] hover:bg-[var(--secondary)] transition">Front</button>
+              <button onclick="setCamera('top')" class="px-2 py-1 rounded border border-[var(--border)] hover:bg-[var(--secondary)] transition">Top</button>
+            </div>
+          </div>
+
+          <!-- 3D Canvas Container -->
+          <div id="viewport3D" class="relative w-full h-[500px] select-none cursor-grab active:cursor-grabbing">
+            <canvas id="canvas3d" class="w-full h-full block"></canvas>
+
+            <!-- LEFT-HAND COLOUR SWATCH DOCK (SOLID HIGH-CONTRAST PANEL) -->
+            <div onpointerdown="event.stopPropagation()" onwheel="event.stopPropagation()"
+              class="absolute top-3 bottom-3 left-3 z-20 w-[134px] flex flex-col bg-[var(--card)] border border-[var(--border)] rounded-xl p-2 shadow-xl cursor-default overflow-y-auto">
+              <div class="flex items-center justify-between px-1 pb-1.5 mb-1.5 border-b border-[var(--border)]">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--foreground)]">Colours</span>
+                <span id="finishTierBadge" class="text-[9px] font-mono text-[var(--muted-foreground)]">Std</span>
+              </div>
+              <div class="text-[9px] uppercase tracking-wider text-[var(--muted-foreground)] px-1 mb-1">Standard</div>
+              <div id="swatchesStandard" class="flex flex-col gap-1"></div>
+              <div class="text-[9px] uppercase tracking-wider text-[var(--muted-foreground)] px-1 mt-2 mb-1 pt-1.5 border-t border-[var(--border)]">Specialty</div>
+              <div id="swatchesPremium" class="flex flex-col gap-1"></div>
+            </div>
+
+            <!-- Floating Top Spec Pill (solid high-contrast readability) -->
+            <div class="absolute top-3 left-[148px] right-3 sm:right-auto pointer-events-none bg-[var(--card)] border border-[var(--border)] rounded-lg px-3 py-2 text-xs space-y-0.5 shadow-lg">
+              <div class="font-semibold flex items-center gap-2">
+                <span id="hudProfileTitle">Window 1 · U Hood (3-Sided)</span>
+                <span id="hudThicknessBadge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--secondary)] border border-[var(--border)]">3mm · N2</span>
+              </div>
+              <div class="text-[var(--muted-foreground)] font-mono tabular-nums" id="hudDims">
+                Window: 1500×1800mm · Hood: 1500W × 1200H × 350D
+              </div>
+              <div class="text-[var(--muted-foreground)] font-mono tabular-nums" id="hudOverall">
+                1° fall · 40mm front fold · 70mm Toe-Out flange
+              </div>
+            </div>
+
+            <div class="absolute bottom-3 left-[148px] pointer-events-none text-xs text-[var(--muted-foreground)] bg-[var(--card)]/85 backdrop-blur px-2.5 py-1 rounded-md border border-[var(--border)]">
+              Drag to orbit 360° · Scroll to zoom
+            </div>
+
+            <div class="absolute bottom-3 right-3 pointer-events-none flex items-center gap-2 bg-[var(--card)]/92 backdrop-blur border border-[var(--border)] rounded-md px-2.5 py-1 text-xs shadow-sm">
+              <span id="hudSwatchDot" class="w-3.5 h-3.5 rounded-full border border-[var(--border)] inline-block"></span>
+              <span id="hudFinishName" class="font-medium">Monument (CB-MON)</span>
+            </div>
+          </div>
+
+          <!-- 2D Elevation & Section SVG Container -->
+          <div id="viewport2D" class="hidden w-full h-[460px] p-4 flex items-center justify-center">
+            <svg id="svg2d" viewBox="0 0 760 390" class="w-full h-full"></svg>
+          </div>
+
+          <!-- Context Toggles Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 border-t border-[var(--border)] text-xs bg-[var(--background)]/40">
+            <div class="flex flex-wrap items-center gap-4">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" id="chkWall" checked onchange="renderAll()" class="accent-[var(--primary)]" />
+                <span>Facade Wall</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" id="chkWindow" checked onchange="renderAll()" class="accent-[var(--primary)]" />
+                <span>Window Glazing</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" id="chkDims" checked onchange="renderAll()" class="accent-[var(--primary)]" />
+                <span>Dimensions</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" id="chkJoints" checked onchange="renderAll()" class="accent-[var(--primary)]" />
+                <span>Joints &amp; Gussets</span>
+              </label>
+            </div>
+            <span class="text-[var(--muted-foreground)] font-mono" id="specWeightReadout">Est. 26.4 kg</span>
+          </div>
+        </div>
+
+        <!-- Engineering & Spec Notes Card (for Active Window) -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+              Active Window Engineering Auto-Check
+            </h2>
+            <span id="engMaterialLabel" class="text-xs font-mono font-semibold">3.0mm 5052 Marine Alu · N2 Wind Class*</span>
+          </div>
+          <div id="engineeringBadges" class="flex flex-wrap gap-2 text-xs"></div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-[var(--border)] text-xs">
+            <div>
+              <div class="text-[var(--muted-foreground)]">Flat-Pattern Panels</div>
+              <div id="statPanels" class="font-mono font-semibold mt-0.5">3 panels</div>
+            </div>
+            <div>
+              <div class="text-[var(--muted-foreground)]">Bolt-In Gussets</div>
+              <div id="statGussets" class="font-mono font-semibold mt-0.5">2 @ 1200mm cts</div>
+            </div>
+            <div>
+              <div class="text-[var(--muted-foreground)]">Back-to-Back Joins</div>
+              <div id="statJoins" class="font-mono font-semibold mt-0.5">Single piece</div>
+            </div>
+            <div>
+              <div class="text-[var(--muted-foreground)]">Rear Fixing Flange</div>
+              <div id="statFlange" class="font-mono font-semibold mt-0.5">70mm Toe-Out</div>
+            </div>
+          </div>
+          <p class="text-[11px] text-[var(--muted-foreground)]">
+            * Indicative engineering guidance (3mm ≤400mm depth = N2; 5mm &gt;400mm depth = N3) — final certification subject to project engineer sign-off.
+          </p>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: CLEAN 2-PART WORKFLOW (5 cols) -->
+      <aside class="lg:col-span-5 flex flex-col gap-4">
+
+        <!-- =======================================================
+             PART 1: SHARED HOOD STYLE & FLANGE (COMPACT — COLOURS ON 3D SCREEN)
+        ======================================================= -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 shadow-sm">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-xs font-bold uppercase tracking-wider text-[var(--foreground)]">
+                Section 1 · Hood Style &amp; Rear Flange
+              </div>
+              <p class="text-[11px] text-[var(--muted-foreground)]">
+                Applies across all windows on your elevation. Pick colours on the left of the 3D screen.
+              </p>
+            </div>
+            <span id="profileSummaryLabel" class="text-xs font-mono font-semibold">U Hood</span>
+          </div>
+
+          <div class="grid grid-cols-5 gap-1.5" id="profileButtons"></div>
+
+          <div id="orientationWrap" class="hidden flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="text-[var(--muted-foreground)]">Open Side:</span>
+            <div id="orientationButtons" class="flex flex-wrap gap-1"></div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)] text-xs">
+            <span class="text-[var(--muted-foreground)] font-medium">70mm Rear Flange (Top &amp; Sides):</span>
+            <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--background)] p-0.5">
+              <button id="btnFlangeOut" onclick="setFlange('toe-out')" class="px-2.5 py-1 rounded-md font-medium transition">
+                Toe-Out (Fold Out)
+              </button>
+              <button id="btnFlangeIn" onclick="setFlange('toe-in')" class="px-2.5 py-1 rounded-md font-medium transition">
+                Toe-In (Fold In)
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)] text-xs">
+            <div>
+              <span class="text-[var(--muted-foreground)] font-medium block">Front Edge Profile:</span>
+              <span id="frontEdgeHint" class="text-[10px] text-[var(--muted-foreground)]">Standard 40mm return fold (3mm / 5mm Alu)</span>
+            </div>
+            <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--background)] p-0.5">
+              <button id="btnFrontFold" onclick="setFrontEdge('fold40')" class="px-2.5 py-1 rounded-md font-medium transition">
+                40mm Fold
+              </button>
+              <button id="btnNoFrontFold" onclick="setFrontEdge('no-fold')" class="px-2.5 py-1 rounded-md font-medium transition">
+                No Fold (6mm · +30%)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- =======================================================
+             PART 2: YOUR WINDOWS (WINDOW 1, WINDOW 2, WINDOW 3...)
+             Each window has Separate WINDOW SIZE + HOOD DIMENSIONS!
+        ======================================================= -->
+        <div class="bg-[var(--card)] border-2 border-[var(--primary)] rounded-xl p-4 space-y-4 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-bold uppercase tracking-wider text-[var(--foreground)]">
+                Section 2 · Your Windows &amp; Hood Sizes
+              </div>
+              <p class="text-[11px] text-[var(--muted-foreground)]">
+                Add each window size on your wall, then fine-tune each hood separately.
+              </p>
+            </div>
+            <button onclick="addNewWindow()" class="text-xs px-2.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 font-semibold">
+              + Add Window
+            </button>
+          </div>
+
+          <!-- Window Selector Tabs (Window 1, Window 2, Window 3...) -->
+          <div id="windowTabs" class="flex flex-wrap gap-1.5 pb-2 border-b border-[var(--border)]"></div>
+
+          <!-- Selected Window Name & Qty -->
+          <div class="grid grid-cols-12 gap-2.5 text-xs">
+            <div class="col-span-8">
+              <label class="block text-[11px] text-[var(--muted-foreground)] mb-1">Selected Window Label</label>
+              <input id="inpLabel" type="text" oninput="updateActiveWindow()"
+                class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-medium" />
+            </div>
+            <div class="col-span-4">
+              <label class="block text-[11px] text-[var(--muted-foreground)] mb-1">Qty Identical</label>
+              <div class="flex items-center border border-[var(--border)] rounded-lg bg-[var(--background)] overflow-hidden">
+                <button onclick="stepQty(-1)" class="px-2 py-1.5 hover:bg-[var(--secondary)]">−</button>
+                <input id="inpQty" type="number" min="1" max="50" value="1" oninput="updateActiveWindow()"
+                  class="w-full text-center font-mono bg-transparent py-1.5 focus:outline-none" />
+                <button onclick="stepQty(1)" class="px-2 py-1.5 hover:bg-[var(--secondary)]">+</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- BOX 2A: WINDOW SIZE (ON WALL) -->
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-[var(--foreground)]">
+                Step A · Window Size (on Wall)
+              </span>
+              <span class="text-[10px] text-[var(--muted-foreground)]">Quick sizes:</span>
+            </div>
+            <div class="flex flex-wrap gap-1 text-[11px]" id="presetButtons"></div>
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+              <div>
+                <label class="block text-[11px] text-[var(--muted-foreground)] mb-1">Window Width (mm)</label>
+                <input id="inpWinW" type="number" min="500" max="4200" step="50" oninput="onWindowWidthInput()"
+                  class="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg border border-[var(--border)] bg-[var(--card)]" />
+                <input id="rngWinW" type="range" min="500" max="3600" step="50" oninput="onWindowWidthSlider()"
+                  class="w-full mt-1 accent-[var(--primary)]" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-[var(--muted-foreground)] mb-1">Window Height (mm)</label>
+                <input id="inpWinH" type="number" min="400" max="2700" step="50" oninput="onWindowHeightInput()"
+                  class="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg border border-[var(--border)] bg-[var(--card)]" />
+                <input id="rngWinH" type="range" min="400" max="2700" step="50" oninput="onWindowHeightSlider()"
+                  class="w-full mt-1 accent-[var(--primary)]" />
+              </div>
+            </div>
+          </div>
+
+          <!-- BOX 2B: HOOD DIMENSIONS FOR THIS WINDOW -->
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-1">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-[var(--foreground)]">
+                Step B · Hood Size for This Window
+              </span>
+              <label class="inline-flex items-center gap-1 text-[11px] cursor-pointer">
+                <input type="checkbox" id="chkMatchFullH" onchange="toggleMatchFullH()" class="accent-[var(--primary)]" />
+                <span>Full window height</span>
+              </label>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label class="text-[11px] text-[var(--muted-foreground)]">Hood Width</label>
+                  <button id="btnResetHoodW" onclick="resetHoodWidthToWindow()" class="hidden text-[10px] underline text-[var(--warning)]">Match</button>
+                </div>
+                <input id="inpHoodW" type="number" min="500" max="4200" step="50" oninput="onHoodWidthInput()"
+                  class="w-full px-2 py-1.5 text-xs font-mono rounded-lg border border-[var(--border)] bg-[var(--card)]" />
+                <div id="hoodWHint" class="text-[10px] text-[var(--muted-foreground)] mt-0.5">Auto-filled</div>
+              </div>
+
+              <div id="hoodDropWrap">
+                <label class="block text-[11px] text-[var(--muted-foreground)] mb-1">Side Drop</label>
+                <input id="inpHoodH" type="number" min="250" max="2700" step="50" oninput="onHoodHeightInput()"
+                  class="w-full px-2 py-1.5 text-xs font-mono rounded-lg border border-[var(--border)] bg-[var(--card)]" />
+                <input id="rngHoodH" type="range" min="250" max="2700" step="50" oninput="onHoodHeightSlider()"
+                  class="w-full mt-1 accent-[var(--primary)]" />
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label class="text-[11px] text-[var(--muted-foreground)]">Projection</label>
+                  <span id="depthMaxHint" class="text-[10px] font-mono text-[var(--warning)] hidden">Max 450</span>
+                </div>
+                <input id="inpDepth" type="number" min="200" max="750" step="25" oninput="onDepthInput()"
+                  class="w-full px-2 py-1.5 text-xs font-mono rounded-lg border border-[var(--border)] bg-[var(--card)]" />
+                <input id="rngDepth" type="range" min="200" max="650" step="25" oninput="onDepthSlider()"
+                  class="w-full mt-1 accent-[var(--primary)]" />
+              </div>
+            </div>
+
+            <!-- Tapered Panel Ends Option (Custom Depth on Each End of Top & Sides) -->
+            <div class="pt-2.5 mt-1 border-t border-[var(--border)] space-y-2">
+              <div class="flex items-center justify-between gap-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)]/70 p-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <!-- Visual Diagram Icon showing what Taper Panel Ends does (500mm -> 350mm on Top & Side) -->
+                  <button type="button" onclick="document.getElementById('chkTaper').click()" title="Click to toggle Tapered Panel Ends"
+                    class="shrink-0 w-[64px] h-[46px] rounded-md border border-[var(--border)] bg-[var(--background)] flex items-center justify-center p-1 hover:border-[#d68c67] transition">
+                    <svg viewBox="0 0 76 54" class="w-full h-full" fill="none" aria-label="Tapered Panel Ends Diagram">
+                      <!-- Window frame reference -->
+                      <rect x="16" y="14" width="44" height="30" rx="1" stroke="currentColor" stroke-opacity="0.28" stroke-width="1.2" fill="currentColor" fill-opacity="0.06"/>
+                      <line x1="38" y1="14" x2="38" y2="44" stroke="currentColor" stroke-opacity="0.2" stroke-width="1"/>
+                      <!-- Tapered Top Plate (deep on left 500mm -> shallow on right 350mm) -->
+                      <polygon points="15,14 60,14 66,8 5,3" fill="#d68c67" fill-opacity="0.28" stroke="#e69a74" stroke-width="1.5" stroke-linejoin="round"/>
+                      <!-- Tapered Left Side Plate (deep at top 500mm -> shallow at bottom 350mm) -->
+                      <polygon points="15,14 15,44 9,48 5,3" fill="#b8643c" fill-opacity="0.35" stroke="#e69a74" stroke-width="1.5" stroke-linejoin="round"/>
+                      <!-- Corner depth indicator dots -->
+                      <circle cx="5" cy="3" r="2.1" fill="#fbbf24"/>
+                      <circle cx="66" cy="8" r="1.8" fill="#4ade80"/>
+                      <circle cx="9" cy="48" r="1.8" fill="#4ade80"/>
+                      <!-- Subtle taper label -->
+                      <text x="41" y="51" text-anchor="middle" fill="#a6b2c6" font-family="monospace" font-size="6.5" font-weight="700">500→350</text>
+                    </svg>
+                  </button>
+                  <div class="min-w-0">
+                    <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold cursor-pointer leading-tight">
+                      <input type="checkbox" id="chkTaper" onchange="toggleTaper()" class="accent-[var(--primary)]" />
+                      <span>Taper Panel Ends</span>
+                    </label>
+                    <div class="text-[10px] text-[var(--muted-foreground)] leading-snug mt-0.5">
+                      Set different projection depths at each corner (top &amp; sides)
+                    </div>
+                  </div>
+                </div>
+                <button onclick="loadNorthFremantleTaper()" class="shrink-0 text-[10px] px-2 py-1 rounded border border-[#d68c67]/50 bg-[#b8643c]/15 hover:bg-[#b8643c]/30 text-[#f2c3aa] font-semibold transition">
+                  Demo: N. Fremantle<br/>L-Taper
+                </button>
+              </div>
+
+              <div id="taperControlsWrap" class="hidden grid grid-cols-2 gap-2 pt-1">
+                <div>
+                  <label class="block text-[10px] text-[var(--muted-foreground)] mb-0.5">Top Left Depth (mm)</label>
+                  <input id="inpDTL" type="number" min="100" max="750" step="25" oninput="onTaperInput()"
+                    class="w-full px-2 py-1 text-xs font-mono rounded border border-[var(--border)] bg-[var(--card)]" />
+                </div>
+                <div>
+                  <label class="block text-[10px] text-[var(--muted-foreground)] mb-0.5">Top Right Depth (mm)</label>
+                  <input id="inpDTR" type="number" min="100" max="750" step="25" oninput="onTaperInput()"
+                    class="w-full px-2 py-1 text-xs font-mono rounded border border-[var(--border)] bg-[var(--card)]" />
+                </div>
+                <div id="taperBLWrap">
+                  <label class="block text-[10px] text-[var(--muted-foreground)] mb-0.5">Bottom Left Depth (mm)</label>
+                  <input id="inpDBL" type="number" min="100" max="750" step="25" oninput="onTaperInput()"
+                    class="w-full px-2 py-1 text-xs font-mono rounded border border-[var(--border)] bg-[var(--card)]" />
+                </div>
+                <div id="taperBRWrap">
+                  <label class="block text-[10px] text-[var(--muted-foreground)] mb-0.5">Bottom Right Depth (mm)</label>
+                  <input id="inpDBR" type="number" min="100" max="750" step="25" oninput="onTaperInput()"
+                    class="w-full px-2 py-1 text-xs font-mono rounded border border-[var(--border)] bg-[var(--card)]" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Active Window Subtotal + Quick Actions -->
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-2">
+            <div class="flex items-baseline justify-between gap-2">
+              <div>
+                <div class="text-[11px] text-[var(--muted-foreground)]" id="activeWinPriceLabel">Window 1 Estimate (ex GST)</div>
+                <div class="flex items-baseline gap-2">
+                  <span id="priceTotal" class="text-xl font-bold font-mono tabular-nums">$1,540</span>
+                  <span id="pricePerUnit" class="text-xs text-[var(--muted-foreground)] font-mono">($1,540 / unit)</span>
+                </div>
+              </div>
+              <span id="thicknessPricePill" class="text-xs px-2 py-0.5 rounded-full bg-[var(--secondary)] border border-[var(--border)] font-mono font-semibold">
+                3mm · N2
+              </span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 pt-2 border-t border-[var(--border)] text-[11px]">
+              <div><span class="text-[var(--muted-foreground)] block">Panels &amp; Fold</span><span id="brkFab" class="font-mono font-medium">$1,320</span></div>
+              <div><span class="text-[var(--muted-foreground)] block">Finish</span><span id="brkCoat" class="font-mono font-medium">Included</span></div>
+              <div><span class="text-[var(--muted-foreground)] block">Gussets / Joins</span><span id="brkHardware" class="font-mono font-medium">$90</span></div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- BOTTOM SECTION: LIVE MULTI-WINDOW PROJECT SCHEDULE (ALL YOUR WINDOWS IN ONE TABLE) -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4 shadow-sm no-print">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-semibold">Your Elevation Window Schedule (Click Any Row to View in 3D)</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">
+            All windows share your chosen Profile, Rear Flange &amp; Colour in Section 1 while keeping their own custom sizes.
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="loadNorthSideDemo()" class="text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--secondary)] transition">
+            Load Sample 3-Window North Side
+          </button>
+          <button onclick="addNewWindow()" class="text-xs px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition font-semibold">
+            + Add Window
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs text-left border-collapse">
+          <thead>
+            <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+              <th class="py-2 pr-3 font-medium">Window</th>
+              <th class="py-2 pr-3 font-medium">Window Size (W×H)</th>
+              <th class="py-2 pr-3 font-medium">Hood Size (W×Drop×Proj)</th>
+              <th class="py-2 pr-3 font-medium">Gauge</th>
+              <th class="py-2 pr-3 font-medium text-right">Qty</th>
+              <th class="py-2 pr-3 font-medium text-right">Subtotal (ex GST)</th>
+              <th class="py-2 font-medium text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody id="scheduleRows" class="divide-y divide-[var(--border)]"></tbody>
+        </table>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4 pt-3 border-t border-[var(--border)] items-end">
+        <div class="md:col-span-7 flex flex-wrap items-end gap-3">
+          <div>
+            <label class="block text-xs text-[var(--muted-foreground)] mb-1">Delivery / Pickup</label>
+            <select id="selFreightMode" onchange="updateTotals()" class="px-2.5 py-1.5 text-xs rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]">
+              <option value="deliver">Australia-Wide Flat-Pack Delivery</option>
+              <option value="pickup">Pickup — Belmont WA ($0)</option>
+            </select>
+          </div>
+          <div id="postcodeWrap">
+            <label class="block text-xs text-[var(--muted-foreground)] mb-1">Postcode</label>
+            <input id="inpPostcode" type="text" maxlength="4" value="6000" placeholder="e.g. 6000"
+              oninput="updateTotals()"
+              class="w-24 px-2.5 py-1.5 text-xs font-mono rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]" />
+          </div>
+          <label id="tailgateWrap" class="inline-flex items-center gap-1.5 text-xs pb-1.5 cursor-pointer">
+            <input type="checkbox" id="chkResidential" onchange="updateTotals()" class="accent-[var(--primary)]" />
+            <span>Residential / No forklift (+$65)</span>
+          </label>
+          <div id="freightReadout" class="text-xs text-[var(--muted-foreground)] pb-1.5 font-mono"></div>
+        </div>
+
+        <div class="md:col-span-5 flex flex-wrap items-center justify-between md:justify-end gap-4">
+          <div class="text-right">
+            <div class="text-xs text-[var(--muted-foreground)]">All Windows Total (ex GST) + Est. Freight</div>
+            <div class="text-xl font-bold font-mono tabular-nums" id="projectGrandTotal">$0</div>
+          </div>
+          <button onclick="openQuoteModal()" class="px-4 py-2.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition text-xs font-semibold">
+            Review &amp; Print Quote
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- MODAL 1: Quote Summary & Printable Sheet -->
+  <div id="quoteModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-5">
+      <div class="flex items-start justify-between gap-4 border-b border-[var(--border)] pb-4">
+        <div>
+          <div class="text-lg font-bold uppercase tracking-wide">Hoodee · Multi-Window Quote Summary</div>
+          <div class="text-xs text-[var(--muted-foreground)]">
+            Perth Metal Industries · Belmont WA · ABN 43 695 924 095 · Custom 3mm &amp; 5mm Aluminium Window Hoods
+          </div>
+        </div>
+        <button onclick="closeModal('quoteModal')" class="no-print text-xs px-2.5 py-1 rounded border border-[var(--border)] hover:bg-[var(--secondary)]">Close</button>
+      </div>
+
+      <div id="quoteModalContent" class="space-y-4 text-xs"></div>
+
+      <div class="no-print pt-4 border-t border-[var(--border)] space-y-3">
+        <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+          Send This Full Window Schedule Directly to Hoodee for Formal Sign-Off
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <input id="leadName" type="text" placeholder="Your Name *" class="px-3 py-2 text-xs rounded-lg border border-[var(--border)] bg-[var(--background)]" />
+          <input id="leadEmail" type="email" placeholder="Email Address *" class="px-3 py-2 text-xs rounded-lg border border-[var(--border)] bg-[var(--background)]" />
+          <input id="leadPhone" type="tel" placeholder="Phone / Builder Company" class="px-3 py-2 text-xs rounded-lg border border-[var(--border)] bg-[var(--background)]" />
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div id="leadConfirmMsg" class="text-xs text-[var(--success)] font-medium"></div>
+          <div class="flex items-center gap-2">
+            <button onclick="window.print()" class="px-3.5 py-2 rounded-lg border border-[var(--border)] hover:bg-[var(--secondary)] text-xs font-medium">
+              Print / Save PDF
+            </button>
+            <button onclick="simulateQuoteSend()" class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-xs font-semibold">
+              Request Formal Quote
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Editable Client Pricing Formula -->
+  <div id="formulaModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 no-print">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl max-w-lg w-full p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-3">
+        <div>
+          <h3 class="text-sm font-semibold">Editable Panel Pricing Matrix (David’s Retail Rates)</h3>
+          <p class="text-xs text-[var(--muted-foreground)]">Pre-calibrated to David’s 3mm &amp; 5mm flat-pattern panel examples. Tweak live below.</p>
+        </div>
+        <button onclick="closeModal('formulaModal')" class="text-xs px-2.5 py-1 rounded border border-[var(--border)] hover:bg-[var(--secondary)]">Close</button>
+      </div>
+      <div class="grid grid-cols-2 gap-3 text-xs">
+        <label class="space-y-1">
+          <span class="text-[var(--muted-foreground)] block">3mm Panel Base + Fold ($)</span>
+          <input id="cfgBase3mm" type="number" value="230" oninput="updateFormula()" class="w-full px-2.5 py-1.5 font-mono rounded border border-[var(--border)] bg-[var(--background)]" />
+        </label>
+        <label class="space-y-1">
+          <span class="text-[var(--muted-foreground)] block">3mm Area Rate ($/m²)</span>
+          <input id="cfgArea3mm" type="number" value="365" oninput="updateFormula()" class="w-full px-2.5 py-1.5 font-mono rounded border border-[var(--border)] bg-[var(--background)]" />
+        </label>
+        <label class="space-y-1">
+          <span class="text-[var(--muted-foreground)] block">5mm Panel Base + Fold ($)</span>
+          <input id="cfgBase5mm" type="number" value="260" oninput="updateFormula()" class="w-full px-2.5 py-1.5 font-mono rounded border border-[var(--border)] bg-[var(--background)]" />
+        </label>
+        <label class="space-y-1">
+          <span class="text-[var(--muted-foreground)] block">5mm Area Rate ($/m²)</span>
+          <input id="cfgArea5mm" type="number" value="475" oninput="updateFormula()" class="w-full px-2.5 py-1.5 font-mono rounded border border-[var(--border)] bg-[var(--background)]" />
+        </label>
+        <label class="space-y-1">
+          <span class="text-[var(--muted-foreground)] block">Gusset / Back-to-Back Join ($ ea)</span>
+          <input id="cfgHardware" type="number" value="45" oninput="updateFormula()" class="w-full px-2.5 py-1.5 font-mono rounded border border-[var(--border)] bg-[var(--background)]" />
+        </label>
+        <label class="space-y-1">
+          <span class="text-[var(--muted-foreground)] block">Premium Finish Add-On (%)</span>
+          <input id="cfgPremMult" type="number" value="18" oninput="updateFormula()" class="w-full px-2.5 py-1.5 font-mono rounded border border-[var(--border)] bg-[var(--background)]" />
+        </label>
+      </div>
+      <div class="text-xs text-[var(--muted-foreground)] bg-[var(--background)] p-3 rounded-lg border border-[var(--border)] font-mono">
+        Depth ≤400mm → 3mm (N2) · Depth &gt;400mm → 5mm (N3)<br>
+        Blank = Projection + 70mm flange + 40mm front fold · Joins &gt;2000mm · Gussets @ 1200mm cts
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Upload Architectural Plans -->
+  <div id="uploadModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 no-print">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl max-w-lg w-full p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-3">
+        <div>
+          <h3 class="text-sm font-semibold">Upload Architectural Plans or Window Schedule</h3>
+          <p class="text-xs text-[var(--muted-foreground)]">Send elevations directly for custom quoting or WA builder volume rates.</p>
+        </div>
+        <button onclick="closeModal('uploadModal')" class="text-xs px-2.5 py-1 rounded border border-[var(--border)] hover:bg-[var(--secondary)]">Close</button>
+      </div>
+      <div class="border-2 border-dashed border-[var(--border)] rounded-xl p-6 text-center space-y-2 text-xs">
+        <div class="font-semibold">Drop PDF Elevations, DWG, or Excel Window Schedule here</div>
+        <div class="text-[var(--muted-foreground)]">Supports PDF, PNG, JPG, DWG, XLSX up to 25 MB</div>
+        <input type="file" id="planFileInput" class="text-xs mt-2" />
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 text-xs">
+        <input type="text" placeholder="Name / Architect / Builder *" class="px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)]" />
+        <input type="email" placeholder="Email Address *" class="px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)]" />
+      </div>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('uploadModal')" class="px-3 py-2 text-xs rounded-lg border border-[var(--border)]">Cancel</button>
+        <button onclick="alert('Prototype demo: In production this emails the attached plans straight to sales@hoodee.com.au.'); closeModal('uploadModal');"
+          class="px-4 py-2 text-xs rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold">
+          Submit Plans for Quote
+        </button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const PROFILES = [
+  { id: 'U', name: 'U Hood', short: '3-Sided', hasHeight: true, orientations: [
+    { id: 'open-bottom', label: 'Open Bottom' },
+    { id: 'open-left', label: 'Open Left' },
+    { id: 'open-right', label: 'Open Right' }
+  ]},
+  { id: 'B', name: 'B Hood', short: '4-Sided Box', hasHeight: true, orientations: [] },
+  { id: 'L', name: 'L Hood', short: '2-Sided L', hasHeight: true, orientations: [
+    { id: 'top-left', label: 'Top + Left' },
+    { id: 'top-right', label: 'Top + Right' }
+  ]},
+  { id: 'J', name: 'J Hood', short: 'Top Only', hasHeight: false, orientations: [] },
+  { id: 'R', name: 'R Hood', short: 'Chamfered', hasHeight: true, orientations: [] },
+];
+
+const PRESETS = [
+  { label: '1200×1200', w: 1200, h: 1200 },
+  { label: '1500×1800', w: 1500, h: 1800 },
+  { label: '1800×1200', w: 1800, h: 1200 },
+  { label: '2400×2100', w: 2400, h: 2100 },
+];
+
+const FINISHES = [
+  { id: 'monument', name: 'Monument', code: 'CB-MON', hex: '#323437', tier: 'standard', sheen: 0.22 },
+  { id: 'nightsky', name: 'Night Sky', code: 'CB-NSK', hex: '#1a1c1e', tier: 'standard', sheen: 0.24 },
+  { id: 'woodland', name: 'Woodland Grey', code: 'CB-WDG', hex: '#4e544d', tier: 'standard', sheen: 0.18 },
+  { id: 'basalt', name: 'Basalt', code: 'CB-BAS', hex: '#63686c', tier: 'standard', sheen: 0.18 },
+  { id: 'dune', name: 'Dune', code: 'CB-DUN', hex: '#b5ada1', tier: 'standard', sheen: 0.18 },
+  { id: 'surfmist', name: 'Surfmist', code: 'CB-SRM', hex: '#e2e4df', tier: 'standard', sheen: 0.20 },
+  { id: 'corten', name: 'Corten Rust', code: 'SPEC-COR', hex: '#8b4328', tier: 'premium', sheen: 0.10, weathered: true },
+  { id: 'bronze', name: 'Electro Bronze', code: 'DLX-EBZ', hex: '#544335', tier: 'premium', sheen: 0.36 },
+  { id: 'champagne', name: 'Champagne', code: 'ANO-CHP', hex: '#b8a892', tier: 'premium', sheen: 0.42 },
+  { id: 'mill', name: 'Raw Mill Alu', code: 'RAW-5052', hex: '#bcc3c9', tier: 'premium', sheen: 0.50 },
+];
+
+// Global Style (Section 1) + Multi-Window Array (Section 2)
+const state = {
+  profile: 'U',
+  orientation: 'open-bottom',
+  flange: 'toe-out',
+  frontEdge: 'fold40', // 'fold40' (3/5mm standard) | 'no-fold' (6mm blade, max 450mm depth, +30%)
+  finish: 'monument',
+  viewMode: '3d',
+  activeIndex: 0,
+  windows: [
+    {
+      id: 1,
+      label: 'Window 1',
+      winW: 1500,
+      winH: 1800,
+      hoodW: 1500,
+      hoodWCustom: false,
+      hoodH: 1800,
+      matchFullH: true,
+      depth: 350,
+      taperEnabled: false,
+      dTL: 350, dTR: 350, dBL: 350, dBR: 350,
+      qty: 1
+    }
+  ],
+  formula: { base3mm: 230, area3mm: 365, base5mm: 260, area5mm: 475, hardwareEach: 45, premMult: 18 },
+  cam: { yaw: -0.72, pitch: 0.16, zoom: 1.0, dragging: false, lastX: 0, lastY: 0 }
+};
+
+function activeWin() {
+  return state.windows[state.activeIndex] || state.windows[0];
+}
+
+function toggleTheme() {
+  const html = document.documentElement;
+  const isLight = html.classList.contains('light');
+  html.classList.toggle('light', !isLight);
+  html.classList.toggle('dark', isLight);
+  document.getElementById('btnThemeToggle').textContent = isLight ? 'Light Mode' : 'Dark Mode';
+  renderAll();
+}
+
+function getCornerDepths(win) {
+  const maxD = state.frontEdge === 'no-fold' ? 450 : 750;
+  const clamp = v => Math.max(100, Math.min(maxD, Number(v) || 350));
+  const baseD = clamp(win.depth);
+  if (win.taperEnabled) {
+    return {
+      dTL: clamp(win.dTL),
+      dTR: clamp(win.dTR),
+      dBL: clamp(win.dBL),
+      dBR: clamp(win.dBR),
+    };
+  }
+  if (state.profile === 'R') {
+    const botD = Math.max(100, Math.round(baseD * 0.25));
+    return { dTL: baseD, dTR: baseD, dBL: botD, dBR: botD };
+  }
+  return { dTL: baseD, dTR: baseD, dBL: baseD, dBR: baseD };
+}
+
+function calculateWindow(win) {
+  const fin = FINISHES.find(f => f.id === state.finish);
+  const f = state.formula;
+  const isNoFold = state.frontEdge === 'no-fold';
+  const cd = getCornerDepths(win);
+  const prof = state.profile, ori = state.orientation;
+  const hasBottom = (prof === 'B') || (prof === 'U' && (ori === 'open-left' || ori === 'open-right'));
+  const hasLeft = (prof === 'B') || (prof === 'U' && ori !== 'open-left') || (prof === 'L' && ori === 'top-left') || (prof === 'R');
+  const hasRight = (prof === 'B') || (prof === 'U' && ori !== 'open-right') || (prof === 'L' && ori === 'top-right') || (prof === 'R');
+
+  const activeCorners = [cd.dTL, cd.dTR];
+  if (hasLeft) activeCorners.push(cd.dBL);
+  if (hasRight) activeCorners.push(cd.dBR);
+  const effDepth = Math.max(...activeCorners);
+  const minDepth = Math.min(...activeCorners);
+  const isTapered = !!win.taperEnabled && (effDepth !== minDepth);
+
+  const thicknessMm = isNoFold ? 6 : (effDepth > 400 ? 5 : 3);
+  const windClass = thicknessMm >= 5 ? 'N3' : 'N2';
+  const flatBlankDepthM = (effDepth + (isNoFold ? 70 : 110)) / 1000;
+
+  const effHoodH = prof === 'B' ? win.winH : (prof === 'J' ? (isNoFold ? 6 : 40) : win.hoodH);
+  const panelSpecs = [];
+  // Top panel (uses max of dTL, dTR for flat blank)
+  panelSpecs.push({ len: win.hoodW, maxD: Math.max(cd.dTL, cd.dTR) });
+  if (hasBottom) panelSpecs.push({ len: win.hoodW, maxD: Math.max(cd.dBL, cd.dBR) });
+  if (hasLeft) panelSpecs.push({ len: prof === 'R' && !win.taperEnabled ? effHoodH * 0.85 : effHoodH, maxD: Math.max(cd.dTL, cd.dBL) });
+  if (hasRight) panelSpecs.push({ len: prof === 'R' && !win.taperEnabled ? effHoodH * 0.85 : effHoodH, maxD: Math.max(cd.dTR, cd.dBR) });
+
+  let backToBackJoins = 0, totalGussets = 0, panelCostSum = 0, totalAreaM2 = 0;
+  const baseRate = thicknessMm >= 5 ? f.base5mm : f.base3mm;
+  const areaRate = thicknessMm >= 5 ? f.area5mm : f.area3mm;
+
+  for (const ps of panelSpecs) {
+    const subPanels = Math.max(1, Math.ceil(ps.len / 2000));
+    if (subPanels > 1) backToBackJoins += (subPanels - 1);
+    totalGussets += Math.max(1, Math.floor(ps.len / 1200));
+    const blankM = (ps.maxD + (isNoFold ? 70 : 110)) / 1000;
+    const areaM2 = (ps.len / 1000) * blankM;
+    totalAreaM2 += areaM2;
+    panelCostSum += (baseRate * (subPanels > 1 ? 1 + (subPanels - 1) * 0.45 : 1)) + (areaM2 * areaRate);
+  }
+
+  // 6mm No-Front-Fold Architectural Blade adds +30% to cost per David's pricing rule
+  if (isNoFold) {
+    panelCostSum = panelCostSum * 1.30;
+  }
+
+  const kgPerM2 = thicknessMm === 6 ? 16.2 : (thicknessMm === 5 ? 13.4 : 8.04);
+  const weightKg = Math.max(7.5, totalAreaM2 * kgPerM2 + (totalGussets + backToBackJoins) * 0.65);
+  const fallDropMm = Math.max(4, Math.round(effDepth * Math.tan(1 * Math.PI / 180)));
+  const hardwareUnit = (totalGussets + backToBackJoins * 2) * f.hardwareEach;
+  const premAddonUnit = fin.tier === 'premium' ? Math.round(panelCostSum * (f.premMult / 100)) : 0;
+  const unitPrice = Math.round((panelCostSum + hardwareUnit + premAddonUnit) / 5) * 5;
+  const total = unitPrice * win.qty;
+  const depthLabel = isTapered ? `${minDepth}→${effDepth}` : `${effDepth}`;
+
+  return {
+    thicknessMm, windClass, effHoodH, effDepth, minDepth, isTapered, depthLabel, cd, isNoFold,
+    panelCount: panelSpecs.length, totalAreaM2, weightKg, fallDropMm, backToBackJoins, totalGussets,
+    fabTotal: Math.round(panelCostSum * win.qty),
+    coatTotal: Math.round(premAddonUnit * win.qty),
+    hardwareTotal: Math.round(hardwareUnit * win.qty),
+    unitPrice, total
+  };
+}
+
+function estimateFreight(totalWeightKg) {
+  const mode = document.getElementById('selFreightMode').value;
+  if (mode === 'pickup' || totalWeightKg <= 0) {
+    return { cost: 0, label: mode === 'pickup' ? 'Pickup from Belmont WA ($0)' : 'Add windows to estimate' };
+  }
+  const pc = (document.getElementById('inpPostcode').value || '').trim();
+  const res = document.getElementById('chkResidential').checked;
+  let zoneBase = 110, zoneName = 'Metro WA';
+  if (/^6[0-1]/.test(pc)) { zoneBase = 95; zoneName = 'Perth Metro'; }
+  else if (/^6/.test(pc)) { zoneBase = 185; zoneName = 'Regional WA'; }
+  else if (/^[2345]/.test(pc)) { zoneBase = 240; zoneName = 'East Coast Metro'; }
+  else if (/^[07]/.test(pc)) { zoneBase = 290; zoneName = 'NT / TAS'; }
+  else { zoneBase = 220; zoneName = 'Interstate Est.'; }
+
+  const skids = Math.max(1, Math.ceil(totalWeightKg / 140));
+  const weightFee = Math.round(totalWeightKg * 1.15);
+  const tailgate = res ? 65 : 0;
+  const cost = Math.round((zoneBase * skids + weightFee + tailgate) / 5) * 5;
+  return { cost, label: `${zoneName} · ~${Math.round(totalWeightKg)} kg (${skids} skid${skids>1?'s':''}) · Est. $${cost}` };
+}
+
+// ============================================================
+// 3D RENDERER (RENDERS ACTIVE WINDOW + ITS EXACT HOOD!)
+// ============================================================
+function hexToRgb(hex) {
+  const c = hex.replace('#', '');
+  return [parseInt(c.slice(0,2),16), parseInt(c.slice(2,4),16), parseInt(c.slice(4,6),16)];
+}
+function shadeColor(rgb, intensity, sheenBoost) {
+  const r = Math.min(255, Math.max(0, Math.round(rgb[0] * intensity + sheenBoost)));
+  const g = Math.min(255, Math.max(0, Math.round(rgb[1] * intensity + sheenBoost)));
+  const b = Math.min(255, Math.max(0, Math.round(rgb[2] * intensity + sheenBoost)));
+  return `rgb(${r},${g},${b})`;
+}
+function makePrismFaces(v, center, tag = 'hood') {
+  return [
+    { pts: [v[4], v[5], v[6], v[7]], center, tag, faceKind: 'front' },
+    { pts: [v[1], v[0], v[3], v[2]], center, tag, faceKind: 'back' },
+    { pts: [v[7], v[6], v[2], v[3]], center, tag, faceKind: 'top' },
+    { pts: [v[0], v[1], v[5], v[4]], center, tag, faceKind: 'bottom' },
+    { pts: [v[5], v[1], v[2], v[6]], center, tag, faceKind: 'right' },
+    { pts: [v[0], v[4], v[7], v[3]], center, tag, faceKind: 'left' },
+  ];
+}
+function makeBoxFaces(cx, cy, cz, sx, sy, sz, slopeFrontDrop = 0, tag = 'hood') {
+  const hx = sx / 2, hy = sy / 2, hz = sz / 2;
+  const v = [
+    [cx - hx, cy - hy, cz - hz], [cx + hx, cy - hy, cz - hz],
+    [cx + hx, cy + hy, cz - hz], [cx - hx, cy + hy, cz - hz],
+    [cx - hx, cy - hy - slopeFrontDrop, cz + hz], [cx + hx, cy - hy - slopeFrontDrop, cz + hz],
+    [cx + hx, cy + hy - slopeFrontDrop, cz + hz], [cx - hx, cy + hy - slopeFrontDrop, cz + hz],
+  ];
+  return makePrismFaces(v, [cx, cy, cz], tag);
+}
+function makeTaperedHorizFaces(x1, x2, yBot, yTop, dLeft, dRight, fallLeft = 0, fallRight = 0, tag = 'hood') {
+  const v = [
+    [x1, yBot, 0], [x2, yBot, 0], [x2, yTop, 0], [x1, yTop, 0],
+    [x1, yBot - fallLeft, dLeft], [x2, yBot - fallRight, dRight], [x2, yTop - fallRight, dRight], [x1, yTop - fallLeft, dLeft],
+  ];
+  return makePrismFaces(v, [(x1 + x2) / 2, (yBot + yTop) / 2, (dLeft + dRight) / 4], tag);
+}
+function makeTaperedHorizLipFaces(x1, x2, y1Bot, y1Top, y2Bot, y2Top, dLeft, dRight, t, tag = 'hood') {
+  const v = [
+    [x1, y1Bot, dLeft - t], [x2, y2Bot, dRight - t], [x2, y2Top, dRight - t], [x1, y1Top, dLeft - t],
+    [x1, y1Bot, dLeft], [x2, y2Bot, dRight], [x2, y2Top, dRight], [x1, y1Top, dLeft],
+  ];
+  return makePrismFaces(v, [(x1 + x2) / 2, (y1Bot + y2Top) / 2, (dLeft + dRight) / 2 - t / 2], tag);
+}
+function makeChamferSideFaces(cx, cy, sx, sy, dTop, dBot, frontTopDrop = 0, tag = 'hood') {
+  const hx = sx / 2, hy = sy / 2;
+  const v = [
+    [cx - hx, cy - hy, 0], [cx + hx, cy - hy, 0], [cx + hx, cy + hy, 0], [cx - hx, cy + hy, 0],
+    [cx - hx, cy - hy, dBot], [cx + hx, cy - hy, dBot], [cx + hx, cy + hy - frontTopDrop, dTop], [cx - hx, cy + hy - frontTopDrop, dTop],
+  ];
+  return makePrismFaces(v, [cx, cy, (dTop + dBot) / 4], tag);
+}
+function makeChamferBracketFaces(cx, topY, thickness, dropH, depthLen, chamferLen, tag = 'bracket') {
+  const hx = thickness / 2;
+  const frontBotZ = Math.max(12, depthLen - chamferLen);
+  const v = [
+    [cx - hx, topY - dropH, 8], [cx + hx, topY - dropH, 8], [cx + hx, topY, 8], [cx - hx, topY, 8],
+    [cx - hx, topY - dropH * 0.28, frontBotZ], [cx + hx, topY - dropH * 0.28, frontBotZ], [cx + hx, topY, depthLen], [cx - hx, topY, depthLen],
+  ];
+  return makePrismFaces(v, [cx, topY - dropH / 2, depthLen / 2], tag);
+}
+function rotatePoint(p, yaw, pitch) {
+  const cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const x1 = p[0] * cy + p[2] * sy, z1 = -p[0] * sy + p[2] * cy, y1 = p[1];
+  const cp = Math.cos(pitch), sp = Math.sin(pitch);
+  return [x1, y1 * cp - z1 * sp, y1 * sp + z1 * cp];
+}
+
+function render3D() {
+  const canvas = document.getElementById('canvas3d');
+  if (!canvas) return;
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+  canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  const W = rect.width, H = rect.height;
+
+  const isLight = document.documentElement.classList.contains('light');
+  const fgColor = isLight ? '#14171a' : '#f1f3f5';
+  const accentColor = isLight ? '#b45309' : '#f59e0b';
+
+  const centerX = W / 2 + (W > 520 ? 64 : 0);
+  const centerY = H / 2 + 18;
+  const grad = ctx.createRadialGradient(centerX, centerY - 25, 24, centerX, centerY, Math.max(W, H) * 0.78);
+  if (isLight) {
+    grad.addColorStop(0, '#f4f6f9');
+    grad.addColorStop(1, '#d8dee8');
+  } else {
+    // Solid clean dark studio backdrop (zero see-through photo clutter)
+    grad.addColorStop(0, '#1e2430');
+    grad.addColorStop(0.6, '#12161e');
+    grad.addColorStop(1, '#0a0c11');
+  }
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  const win = activeWin();
+  const prof = state.profile, ori = state.orientation;
+  const fin = FINISHES.find(f => f.id === state.finish);
+  const baseRgb = hexToRgb(fin.hex);
+
+  const winW = win.winW;
+  const winH = win.winH;
+  const hoodW = win.hoodW;
+  const hoodH = (prof === 'J') ? 40 : (prof === 'B' ? winH : win.hoodH);
+  const topY = winH / 2;
+  const sideCy = topY - hoodH / 2;
+  const botY = topY - hoodH;
+
+  const isNoFold = state.frontEdge === 'no-fold';
+  const cd = getCornerDepths(win);
+  const dReal = Math.max(cd.dTL, cd.dTR, cd.dBL, cd.dBR);
+  const spanRef = Math.max(winW, hoodW, winH);
+  const minVisRatio = spanRef * 0.16;
+  const visScale = dReal < minVisRatio ? (minVisRatio / Math.max(100, dReal)) : 1;
+  const dTL = Math.round(cd.dTL * visScale);
+  const dTR = Math.round(cd.dTR * visScale);
+  const dBL = Math.round(cd.dBL * visScale);
+  const dBR = Math.round(cd.dBR * visScale);
+  const d = Math.max(dTL, dTR, dBL, dBR);
+
+  // True thin folded sheet-metal aluminium thickness: 3mm (<=400mm), 5mm (>400mm), or 6mm Blade-Edge (No Front Fold)
+  const thicknessMm = isNoFold ? 6 : (dReal > 400 ? 5 : 3);
+  const t = thicknessMm === 6 ? 9 : (thicknessMm === 5 ? 7 : 4);
+  const fallLeft = Math.max(4, Math.round(dTL * Math.tan(1.2 * Math.PI / 180)));
+  const fallRight = Math.max(4, Math.round(dTR * Math.tan(1.2 * Math.PI / 180)));
+  const fallDrop = Math.max(fallLeft, fallRight);
+
+  // Generous architectural framing so the larger facade wall surrounds the hood cleanly
+  const maxDim = Math.max(Math.max(winW, hoodW) + 1500, Math.max(winH, hoodH) + 1300, d * 3.4, 2400);
+  const focal = 2700;
+  const camDist = maxDim * 1.62 / state.cam.zoom;
+  const scalePx = (Math.min(W, H) * 0.90) / (maxDim * 0.88) * state.cam.zoom;
+
+  function project(p) {
+    const r = rotatePoint(p, state.cam.yaw, state.cam.pitch);
+    const persp = focal / Math.max(400, (focal + camDist - r[2]));
+    return { x: centerX + r[0] * scalePx * persp, y: centerY - r[1] * scalePx * persp, z: r[2], r };
+  }
+
+  const showWall = document.getElementById('chkWall').checked;
+  const showWindow = document.getElementById('chkWindow').checked;
+  const showDims = document.getElementById('chkDims').checked;
+  const showJoints = document.getElementById('chkJoints').checked;
+
+  const lightDir = [0.48, 0.72, 0.50];
+  const lLen = Math.hypot(...lightDir);
+  lightDir[0]/=lLen; lightDir[1]/=lLen; lightDir[2]/=lLen;
+
+  const faces = [];
+  // Expanded architectural wall so plenty of wall surrounds the window & hood on all 4 sides
+  if (showWall) faces.push(...makeBoxFaces(0, 0, -65, Math.max(winW, hoodW) + 3200, Math.max(winH, hoodH) + 2300, 115, 0, 'wall'));
+
+  if (showWindow) {
+    const fw = Math.max(32, Math.round(Math.min(winW, winH) * 0.032));
+    faces.push(...makeBoxFaces(0, winH/2 - fw/2, -3, winW, fw, 16, 0, 'winframe'));
+    faces.push(...makeBoxFaces(0, -winH/2 + fw/2, -3, winW, fw, 16, 0, 'winframe'));
+    faces.push(...makeBoxFaces(-winW/2 + fw/2, 0, -3, fw, winH - fw*2, 16, 0, 'winframe'));
+    faces.push(...makeBoxFaces(winW/2 - fw/2, 0, -3, fw, winH - fw*2, 16, 0, 'winframe'));
+    if (winW >= 1400) faces.push(...makeBoxFaces(0, 0, -2, fw * 0.85, winH - fw*2, 14, 0, 'winframe'));
+    faces.push({
+      pts: [[-winW/2+fw,-winH/2+fw,-5],[winW/2-fw,-winH/2+fw,-5],[winW/2-fw,winH/2-fw,-5],[-winW/2+fw,winH/2-fw,-5]],
+      center: [0, 0, -5], tag: 'glass'
+    });
+  }
+
+  const cz = d / 2;
+  const hasBottom = (prof === 'B') || (prof === 'U' && (ori === 'open-left' || ori === 'open-right'));
+  const hasLeft = (prof === 'B') || (prof === 'U' && ori !== 'open-left') || (prof === 'L' && ori === 'top-left') || (prof === 'R');
+  const hasRight = (prof === 'B') || (prof === 'U' && ori !== 'open-right') || (prof === 'L' && ori === 'top-right') || (prof === 'R');
+  const topWidth = hoodW + (hasLeft ? t : 0) + (hasRight ? t : 0);
+  const topOffsetX = ((hasRight ? t : 0) - (hasLeft ? t : 0)) / 2;
+
+  if (showWall || showWindow) {
+    const shX = -d * 0.58, shY = -d * 0.72;
+    faces.push({
+      pts: [[-hoodW/2-t,topY+t,1.5],[hoodW/2+t,topY+t,1.5],[hoodW/2+t+shX,topY+t+shY,1.5],[-hoodW/2-t+shX,topY+t+shY,1.5]],
+      center: [0, topY, 1.5], tag: 'shadow'
+    });
+    if (hasLeft) {
+      faces.push({
+        pts: [[-hoodW/2-t,topY+t,1.5],[-hoodW/2-t,botY,1.5],[-hoodW/2-t+shX,botY+shY*0.5,1.5],[-hoodW/2-t+shX,topY+t+shY,1.5]],
+        center: [-hoodW/2, sideCy, 1.5], tag: 'shadow'
+      });
+    }
+  }
+
+  // Top & Bottom Taper-Capable Plates (each corner depth meets seamlessly!)
+  const topX1 = topOffsetX - topWidth / 2;
+  const topX2 = topOffsetX + topWidth / 2;
+  faces.push(...makeTaperedHorizFaces(topX1, topX2, topY, topY + t, dTL, dTR, fallLeft, fallRight, 'hood'));
+  if (hasBottom) {
+    faces.push(...makeTaperedHorizFaces(topX1, topX2, botY - t, botY, dBL, dBR, fallLeft * 0.35, fallRight * 0.35, 'hood'));
+  }
+
+  // Left & Right Taper-Capable Side Panels (meeting top at dTL / dTR and bottom at dBL / dBR)
+  if (hasLeft) faces.push(...makeChamferSideFaces(-hoodW/2 - t/2, sideCy, t, hoodH, dTL, dBL, fallLeft, 'hood'));
+  if (hasRight) faces.push(...makeChamferSideFaces(hoodW/2 + t/2, sideCy, t, hoodH, dTR, dBR, fallRight, 'hood'));
+
+  // 40mm Front Return Folds — follow tapered front edges seamlessly (omitted in 6mm No-Front-Fold mode)
+  const frontFold = isNoFold ? 0 : 40;
+  if (!isNoFold) {
+    faces.push(...makeTaperedHorizLipFaces(
+      topX1, topX2,
+      topY - fallLeft - frontFold, topY + t - fallLeft,
+      topY - fallRight - frontFold, topY + t - fallRight,
+      dTL, dTR, t, 'hood'
+    ));
+    if (hasBottom) {
+      faces.push(...makeTaperedHorizLipFaces(
+        topX1, topX2,
+        botY - t - fallLeft * 0.35, botY - fallLeft * 0.35 + frontFold,
+        botY - t - fallRight * 0.35, botY - fallRight * 0.35 + frontFold,
+        dBL, dBR, t, 'hood'
+      ));
+    }
+    const makeSlopedSideLip = (x1, x2, dTopS, dBotS, topDropS) => {
+      const topLipY = topY - topDropS - frontFold;
+      const botLipY = hasBottom ? (botY + frontFold) : botY;
+      const fracTop = Math.max(0, Math.min(1, (topY - topLipY) / Math.max(1, hoodH)));
+      const dAtTopLip = dTopS + (dBotS - dTopS) * fracTop;
+      return makePrismFaces([
+        [x1, botLipY, dBotS - t], [x2, botLipY, dBotS - t], [x2, topLipY, dAtTopLip - t], [x1, topLipY, dAtTopLip - t],
+        [x1, botLipY, dBotS], [x2, botLipY, dBotS], [x2, topLipY, dAtTopLip], [x1, topLipY, dAtTopLip]
+      ], [(x1 + x2) / 2, (topLipY + botLipY) / 2, (dAtTopLip + dBotS) / 2], 'hood');
+    };
+    if (hasLeft) faces.push(...makeSlopedSideLip(-hoodW/2 - t/2, -hoodW/2 - t/2 + frontFold, dTL, dBL, fallLeft));
+    if (hasRight) faces.push(...makeSlopedSideLip(hoodW/2 + t/2 - frontFold, hoodW/2 + t/2, dTR, dBR, fallRight));
+  }
+
+  // J Hood uses the standard 40mm front fold above (no oversized drop lip)
+
+  // 70mm Rear Wall Flange (Razor-sharp sheet-metal thickness t, Toe-Out meets flush at exact topY+t / botY-t!)
+  const flSize = 70;
+  const flZ = t / 2;
+  if (state.flange === 'toe-out') {
+    const topFlangeW = topWidth + (hasLeft ? flSize : 0) + (hasRight ? flSize : 0);
+    const topFlangeCx = topOffsetX + ((hasRight ? flSize : 0) - (hasLeft ? flSize : 0)) / 2;
+    faces.push(...makeBoxFaces(topFlangeCx, topY + t + flSize/2, flZ, topFlangeW, flSize, t, 0, 'flange'));
+    if (hasBottom) faces.push(...makeBoxFaces(topFlangeCx, botY - t - flSize/2, flZ, topFlangeW, flSize, t, 0, 'flange'));
+    const sFlTop = topY + t;
+    const sFlBot = hasBottom ? (botY - t) : botY;
+    const sFlH = sFlTop - sFlBot;
+    const sFlCy = (sFlTop + sFlBot) / 2;
+    if (hasLeft) faces.push(...makeBoxFaces(-hoodW/2 - t - flSize/2, sFlCy, flZ, flSize, sFlH, t, 0, 'flange'));
+    if (hasRight) faces.push(...makeBoxFaces(hoodW/2 + t + flSize/2, sFlCy, flZ, flSize, sFlH, t, 0, 'flange'));
+  } else {
+    faces.push(...makeBoxFaces(topOffsetX, topY - flSize/2, flZ, hoodW, flSize, t, 0, 'flange'));
+    if (hasBottom) faces.push(...makeBoxFaces(topOffsetX, botY + flSize/2, flZ, hoodW, flSize, t, 0, 'flange'));
+    if (hasLeft) faces.push(...makeBoxFaces(-hoodW/2 + flSize/2, sideCy, flZ, flSize, hoodH, t, 0, 'flange'));
+    if (hasRight) faces.push(...makeBoxFaces(hoodW/2 - flSize/2, sideCy, flZ, flSize, hoodH, t, 0, 'flange'));
+  }
+
+  // Realistic Concealed Under-Hood Brackets (True 5mm angle plate thickness):
+  // 1) Back-to-back bolted angles at >2000mm span join (50mm shorter than hood depth with front chamfer)
+  // 2) Bolt-in angle gussets @ 1200mm cts (chamfered & concealed under top plate)
+  if (showJoints) {
+    const dMid = (dTL + dTR) / 2;
+    const bracketDepth = Math.max(70, dMid - 50);
+    const chamferLen = Math.min(75, bracketDepth * 0.35);
+    const hasCenterJoin = hoodW > 2000;
+    const bt = 6; // Realistic 5mm angle steel/alu thickness
+
+    if (hasCenterJoin) {
+      faces.push(...makeChamferBracketFaces(-bt/2 - 1, topY, bt, 48, bracketDepth, chamferLen, 'joinBracket'));
+      faces.push(...makeChamferBracketFaces( bt/2 + 1, topY, bt, 48, bracketDepth, chamferLen, 'joinBracket'));
+      faces.push(...makeBoxFaces(-22, topY - bt/2, bracketDepth/2 + 4, 34, bt, bracketDepth - 8, 0, 'joinBracket'));
+      faces.push(...makeBoxFaces( 22, topY - bt/2, bracketDepth/2 + 4, 34, bt, bracketDepth - 8, 0, 'joinBracket'));
+    }
+
+    const gussetCount = Math.max(1, Math.floor(hoodW / 1200));
+    for (let g = 1; g <= gussetCount; g++) {
+      const gx = -hoodW/2 + (hoodW / (gussetCount + 1)) * g;
+      if (hasCenterJoin && Math.abs(gx) < 120) continue;
+      const u = (gx + hoodW/2) / Math.max(1, hoodW);
+      const dAtG = dTL + (dTR - dTL) * u;
+      faces.push(...makeChamferBracketFaces(gx, topY, bt, 50, Math.min(Math.max(70, dAtG - 50), dAtG * 0.62), chamferLen * 0.9, 'gusset'));
+    }
+  }
+
+  const renderList = [];
+  for (const face of faces) {
+    const rotPts = face.pts.map(p => rotatePoint(p, state.cam.yaw, state.cam.pitch));
+    const projPts = face.pts.map(p => project(p));
+    const rotCenter = rotatePoint(face.center, state.cam.yaw, state.cam.pitch);
+    const a = rotPts[0], b = rotPts[1], c = rotPts[2], d4 = rotPts[3];
+    const ux = b[0]-a[0], uy = b[1]-a[1], uz = b[2]-a[2];
+    const vx = c[0]-a[0], vy = c[1]-a[1], vz = c[2]-a[2];
+    let nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx;
+    const nLen = Math.hypot(nx, ny, nz) || 1;
+    nx/=nLen; ny/=nLen; nz/=nLen;
+
+    const fcx = (a[0]+b[0]+c[0]+d4[0]) / 4, fcy = (a[1]+b[1]+c[1]+d4[1]) / 4, fcz = (a[2]+b[2]+c[2]+d4[2]) / 4;
+    if (face.tag !== 'glass' && face.tag !== 'shadow') {
+      if (nx*(fcx - rotCenter[0]) + ny*(fcy - rotCenter[1]) + nz*(fcz - rotCenter[2]) < 0) {
+        nx = -nx; ny = -ny; nz = -nz;
+      }
+    }
+    let sortZ = fcz;
+    if (face.tag === 'wall') sortZ -= 6000;
+    else if (face.tag === 'glass') sortZ -= 4200;
+    else if (face.tag === 'winframe') sortZ -= 3800;
+    else if (face.tag === 'shadow') sortZ -= 3400;
+    else if (face.tag === 'flange') sortZ -= 250;
+    else if (face.tag === 'gusset' || face.tag === 'joinBracket') sortZ -= 65;
+    renderList.push({ projPts, nx, ny, nz, sortZ, tag: face.tag, faceKind: face.faceKind });
+  }
+  renderList.sort((a, b) => a.sortZ - b.sortZ);
+
+  for (const item of renderList) {
+    const pts = item.projPts;
+    ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.closePath();
+    const dot = Math.max(0, item.nx * lightDir[0] + item.ny * lightDir[1] + item.nz * lightDir[2]);
+
+    if (item.tag === 'wall') {
+      ctx.fillStyle = shadeColor(isLight ? [226,224,218] : [132,135,140], 0.80 + dot * 0.24, 0); ctx.fill();
+      ctx.strokeStyle = isLight ? 'rgba(0,0,0,0.10)' : 'rgba(255,255,255,0.14)'; ctx.lineWidth = 1; ctx.stroke();
+    } else if (item.tag === 'winframe') {
+      ctx.fillStyle = shadeColor([32,35,40], 0.65 + dot * 0.35, 0); ctx.fill();
+    } else if (item.tag === 'glass') {
+      const gGrad = ctx.createLinearGradient(pts[0].x, pts[0].y, pts[2].x, pts[2].y);
+      gGrad.addColorStop(0, isLight ? 'rgba(128,168,200,0.78)' : 'rgba(68,108,142,0.68)');
+      gGrad.addColorStop(0.5, isLight ? 'rgba(186,216,238,0.82)' : 'rgba(110,152,188,0.60)');
+      gGrad.addColorStop(1, isLight ? 'rgba(92,130,162,0.78)' : 'rgba(50,80,110,0.72)');
+      ctx.fillStyle = gGrad; ctx.fill();
+    } else if (item.tag === 'shadow') {
+      ctx.fillStyle = isLight ? 'rgba(15,23,42,0.22)' : 'rgba(0,0,0,0.42)'; ctx.fill();
+    } else if (item.tag === 'gusset') {
+      // Colour-matched / satin metallic internal bolt-in gusset
+      ctx.fillStyle = shadeColor(baseRgb, 0.45 + dot * 0.40, 18); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 0.8; ctx.stroke();
+    } else if (item.tag === 'joinBracket') {
+      // Concealed back-to-back bolted span joint angles underneath top plate
+      ctx.fillStyle = shadeColor(baseRgb, 0.42 + dot * 0.42, 24); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.34)'; ctx.lineWidth = 0.9; ctx.stroke();
+    } else {
+      let boost = 0.56 + dot * 0.58;
+      if (item.faceKind === 'top') boost += 0.14;
+      if (item.faceKind === 'bottom') boost *= 0.72;
+      if (item.faceKind === 'front') boost += 0.08;
+      ctx.fillStyle = shadeColor(baseRgb, boost, Math.pow(dot, 5) * (fin.sheen * 95)); ctx.fill();
+      if (fin.weathered) { ctx.fillStyle = 'rgba(65,24,8,0.14)'; ctx.fill(); }
+      ctx.strokeStyle = item.tag === 'flange'
+        ? (isLight ? 'rgba(0,0,0,0.10)' : 'rgba(255,255,255,0.12)')
+        : (isLight ? 'rgba(255,255,255,0.20)' : 'rgba(255,255,255,0.22)');
+      ctx.lineWidth = 0.9; ctx.stroke();
+    }
+  }
+
+  // Polished Realistic Hardware: Flush 316 Stainless Bolts & Clean Hairline Panel Seams
+  if (showJoints) {
+    const drawFlushBolt = (pt3) => {
+      const p = project(pt3);
+      ctx.beginPath(); ctx.arc(p.x, p.y, 2.6, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(18,22,28,0.85)'; ctx.fill();
+      ctx.beginPath(); ctx.arc(p.x, p.y, 1.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#cbd5e1'; ctx.fill();
+    };
+    const drawSeamLine = (pA, pB, alpha = 0.55) => {
+      const a = project(pA), b = project(pB);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+      ctx.strokeStyle = `rgba(10,14,20,${alpha})`; ctx.lineWidth = 1.25; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(a.x + 0.8, a.y + 0.8); ctx.lineTo(b.x + 0.8, b.y + 0.8);
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 0.8; ctx.stroke();
+    };
+
+    // Only render top-surface lap bolts & hairline split seam when looking down onto top plate (not occluded from underneath)
+    if (state.cam.pitch > -0.05) {
+      const topSurfaceAt = (xVal, zVal) => {
+        const u = Math.max(0, Math.min(1, (xVal + hoodW/2) / Math.max(1, hoodW)));
+        const dAtX = dTL + (dTR - dTL) * u;
+        const fAtX = fallLeft + (fallRight - fallLeft) * u;
+        return topY + t - (fAtX * (zVal / Math.max(1, dAtX))) + 1.5;
+      };
+
+      // End Corner Lap-Joints (3 flush countersunk SS bolts along each side top tab — exact tapered depth!)
+      if (hasLeft) {
+        const lx = -hoodW/2 + 22;
+        drawSeamLine([-hoodW/2, topSurfaceAt(-hoodW/2, 2), 2], [-hoodW/2, topSurfaceAt(-hoodW/2, dTL - 2), dTL - 2], 0.42);
+        [0.18, 0.50, 0.82].forEach(frac => { const zVal = dTL * frac; drawFlushBolt([lx, topSurfaceAt(lx, zVal), zVal]); });
+      }
+      if (hasRight) {
+        const rx = hoodW/2 - 22;
+        drawSeamLine([hoodW/2, topSurfaceAt(hoodW/2, 2), 2], [hoodW/2, topSurfaceAt(hoodW/2, dTR - 2), dTR - 2], 0.42);
+        [0.18, 0.50, 0.82].forEach(frac => { const zVal = dTR * frac; drawFlushBolt([rx, topSurfaceAt(rx, zVal), zVal]); });
+      }
+
+      // Clean Hairline Panel Split Seam + Twin Flush Bolt Rows for Spans > 2,000mm
+      if (hoodW > 2000) {
+        const dMid = (dTL + dTR) / 2;
+        drawSeamLine([0, topSurfaceAt(0, 0), 0], [0, topSurfaceAt(0, dMid), dMid], 0.72);
+        if (!isNoFold) drawSeamLine([0, topSurfaceAt(0, dMid), dMid], [0, topSurfaceAt(0, dMid) - frontFold, dMid], 0.72);
+        [0.16, 0.44, 0.72].forEach(frac => {
+          const zVal = dMid * frac;
+          drawFlushBolt([-28, topSurfaceAt(-28, zVal), zVal]);
+          drawFlushBolt([ 28, topSurfaceAt( 28, zVal), zVal]);
+        });
+      }
+    }
+  }
+
+  if (showDims) {
+    ctx.save();
+    ctx.font = '600 11px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    function drawDimLine(p1, p2, label, ox = 0, oy = 0, col = accentColor) {
+      const a = project(p1), b = project(p2);
+      ctx.strokeStyle = col; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      ctx.beginPath(); ctx.arc(a.x, a.y, 3, 0, Math.PI*2); ctx.arc(b.x, b.y, 3, 0, Math.PI*2);
+      ctx.fillStyle = col; ctx.fill();
+      const mx = (a.x + b.x)/2 + ox, my = (a.y + b.y)/2 + oy;
+      const tw = ctx.measureText(label).width + 12;
+      ctx.fillStyle = isLight ? 'rgba(255,255,255,0.94)' : 'rgba(20,22,26,0.94)';
+      ctx.fillRect(mx - tw/2, my - 9, tw, 18);
+      ctx.strokeStyle = col; ctx.lineWidth = 1.1; ctx.strokeRect(mx - tw/2, my - 9, tw, 18);
+      ctx.fillStyle = fgColor; ctx.fillText(label, mx, my + 0.5);
+    }
+    drawDimLine([-hoodW/2, topY + t + 115, dTL], [hoodW/2, topY + t + 115, dTR], `HOOD W: ${hoodW} mm`, 0, -14, '#2563eb');
+    if (win.taperEnabled && cd.dTL !== cd.dTR) {
+      drawDimLine([-hoodW/2 - t - 45, topY + t + 25, 0], [-hoodW/2 - t - 45, topY + t + 25, dTL], `L PROJ: ${cd.dTL} mm`, -32, -16, accentColor);
+      drawDimLine([hoodW/2 + t + 75, topY + t, 0], [hoodW/2 + t + 75, topY + t, dTR], `R PROJ: ${cd.dTR} mm`, 44, -12, accentColor);
+    } else {
+      drawDimLine([hoodW/2 + t + 75, topY + t, 0], [hoodW/2 + t + 75, topY + t, dTR], `PROJ: ${cd.dTR} mm`, 42, -12, accentColor);
+    }
+    if (PROFILES.find(p => p.id === prof).hasHeight) {
+      drawDimLine([-hoodW/2 - t - 115, botY, dBL], [-hoodW/2 - t - 115, topY, dTL], `SIDE DROP: ${hoodH} mm`, -48, 0, accentColor);
+    }
+    ctx.restore();
+  }
+}
+
+function render2D() {
+  const svg = document.getElementById('svg2d');
+  const win = activeWin();
+  const fin = FINISHES.find(f => f.id === state.finish);
+  const calc = calculateWindow(win);
+  const prof = state.profile, ori = state.orientation;
+  const isLight = document.documentElement.classList.contains('light');
+  const strokeCol = isLight ? '#334155' : '#cbd5e1';
+  const dimCol = isLight ? '#b45309' : '#f59e0b';
+  const glassCol = isLight ? '#dbeafe' : '#1e3a5f';
+
+  const scale = Math.min(260 / Math.max(win.winW, win.hoodW), 195 / Math.max(win.winH, calc.effHoodH));
+  const ew = win.winW * scale, eh = win.winH * scale;
+  const hw = win.hoodW * scale, hh = calc.effHoodH * scale;
+  const ex = 235 - ew / 2, hx = 235 - hw / 2, ey = 195 - eh / 2;
+  const t = calc.thicknessMm === 5 ? 6 : 4;
+
+  const hasBottom = (prof === 'B') || (prof === 'U' && (ori === 'open-left' || ori === 'open-right'));
+  const hasLeft = (prof === 'B') || (prof === 'U' && ori !== 'open-left') || (prof === 'L' && ori === 'top-left') || (prof === 'R');
+  const hasRight = (prof === 'B') || (prof === 'U' && ori !== 'open-right') || (prof === 'L' && ori === 'top-right') || (prof === 'R');
+
+  const dScale = Math.min(145 / win.depth, 0.32);
+  const sd = Math.max(65, win.depth * dScale), sx = 535, sy = 112;
+  const sDrop = Math.max(3, Math.round(sd * Math.tan(1 * Math.PI / 180) * 2.5));
+  const pt = calc.thicknessMm === 5 ? 5.5 : 3.5;
+  const flangeY = state.flange === 'toe-out' ? (sy - 26) : (sy + pt);
+
+  svg.innerHTML = `
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">
+      <text x="235" y="26" text-anchor="middle" fill="${strokeCol}" font-weight="700">${win.label.toUpperCase()} · WINDOW VS. HOOD</text>
+      <text x="605" y="26" text-anchor="middle" fill="${strokeCol}" font-weight="700">SIDE SECTION (1° FALL · 40mm/70mm)</text>
+
+      <rect x="${ex}" y="${ey}" width="${ew}" height="${eh}" fill="${glassCol}" stroke="${strokeCol}" stroke-width="1.5" stroke-dasharray="5 3"/>
+      <text x="235" y="${ey + eh/2 - 6}" text-anchor="middle" fill="${strokeCol}" font-weight="600">WINDOW</text>
+      <text x="235" y="${ey + eh/2 + 11}" text-anchor="middle" fill="${strokeCol}">${win.winW} × ${win.winH} mm</text>
+
+      <rect x="${hx - (hasLeft?t:0)}" y="${ey - t}" width="${hw + (hasLeft?t:0) + (hasRight?t:0)}" height="${t}" fill="${fin.hex}" stroke="${strokeCol}" stroke-width="1"/>
+      ${hasBottom ? `<rect x="${hx - (hasLeft?t:0)}" y="${ey + hh}" width="${hw + (hasLeft?t:0) + (hasRight?t:0)}" height="${t}" fill="${fin.hex}" stroke="${strokeCol}" stroke-width="1"/>` : ''}
+      ${hasLeft ? `<rect x="${hx - t}" y="${ey}" width="${t}" height="${hh}" fill="${fin.hex}" stroke="${strokeCol}" stroke-width="1"/>` : ''}
+      ${hasRight ? `<rect x="${hx + hw}" y="${ey}" width="${t}" height="${hh}" fill="${fin.hex}" stroke="${strokeCol}" stroke-width="1"/>` : ''}
+
+      <line x1="${hx}" y1="${ey - 30}" x2="${hx + hw}" y2="${ey - 30}" stroke="${dimCol}" stroke-width="1.5"/>
+      <text x="235" y="${ey - 37}" text-anchor="middle" fill="${dimCol}" font-weight="700">HOOD W: ${win.hoodW} mm</text>
+
+      <line x1="${hx - 28}" y1="${ey}" x2="${hx - 28}" y2="${ey + hh}" stroke="${dimCol}" stroke-width="1.5"/>
+      <text x="${hx - 35}" y="${ey + hh/2}" text-anchor="end" fill="${dimCol}" font-weight="700">DROP: ${calc.effHoodH}mm</text>
+
+      <line x1="460" y1="45" x2="460" y2="355" stroke="${strokeCol}" stroke-opacity="0.25" stroke-dasharray="4 4"/>
+      <rect x="${sx - 28}" y="68" width="28" height="255" fill="${strokeCol}" fill-opacity="0.16" stroke="${strokeCol}" stroke-width="1.2"/>
+      <rect x="${sx}" y="${flangeY}" width="${pt}" height="26" fill="${dimCol}" stroke="${strokeCol}" stroke-width="0.9"/>
+      <text x="${sx + 13}" y="${flangeY + 15}" fill="${dimCol}" font-size="9.5" font-weight="700">70mm ${state.flange === 'toe-out' ? 'TOE-OUT' : 'TOE-IN'}</text>
+
+      <polygon points="${sx},${sy} ${sx + sd},${sy + sDrop} ${sx + sd},${sy + sDrop + pt} ${sx},${sy + pt}" fill="${fin.hex}" stroke="${strokeCol}" stroke-width="1"/>
+      ${calc.isNoFold
+        ? `<text x="${sx + sd + 6}" y="${sy + sDrop + 8}" fill="${dimCol}" font-size="9.5" font-weight="700">6mm BLADE (NO FOLD)</text>`
+        : `<rect x="${sx + sd - pt}" y="${sy + sDrop + pt}" width="${pt}" height="18" fill="${fin.hex}" stroke="${dimCol}" stroke-width="1.2"/>
+           <text x="${sx + sd + 6}" y="${sy + sDrop + 22}" fill="${dimCol}" font-size="9.5" font-weight="700">40mm FRONT</text>`}
+
+      <line x1="${sx}" y1="${sy - 42}" x2="${sx + sd}" y2="${sy - 42}" stroke="${dimCol}" stroke-width="1.5"/>
+      <text x="${sx + sd/2}" y="${sy - 50}" text-anchor="middle" fill="${dimCol}" font-weight="700">PROJECTION: ${win.depth} mm</text>
+      <text x="${sx + sd/2}" y="${sy + 188}" text-anchor="middle" fill="${strokeCol}" font-size="10">1° fall · ${calc.thicknessMm}mm Alu (${calc.windClass})</text>
+    </g>
+  `;
+}
+
+// ============================================================
+// MULTI-WINDOW MANAGEMENT & INPUT HANDLERS
+// ============================================================
+function selectWindow(idx) {
+  state.activeIndex = Math.max(0, Math.min(state.windows.length - 1, idx));
+  renderAll();
+}
+
+function addNewWindow() {
+  const prev = activeWin();
+  const num = state.windows.length + 1;
+  state.windows.push({
+    id: Date.now() + Math.random(),
+    label: `Window ${num}`,
+    winW: prev.winW,
+    winH: prev.winH,
+    hoodW: prev.winW,
+    hoodWCustom: false,
+    hoodH: prev.winH,
+    matchFullH: true,
+    depth: prev.depth,
+    taperEnabled: false,
+    dTL: prev.depth, dTR: prev.depth, dBL: prev.depth, dBR: prev.depth,
+    qty: 1
+  });
+  state.activeIndex = state.windows.length - 1;
+  renderAll();
+}
+
+function removeWindow(idx, ev) {
+  if (ev) ev.stopPropagation();
+  if (state.windows.length <= 1) return;
+  state.windows.splice(idx, 1);
+  state.activeIndex = Math.min(state.activeIndex, state.windows.length - 1);
+  renderAll();
+}
+
+function loadNorthSideDemo() {
+  state.windows = [
+    { id: 1, label: 'Window 1 — Living', winW: 2400, winH: 2100, hoodW: 2400, hoodWCustom: false, hoodH: 2100, matchFullH: true, depth: 450, qty: 1 },
+    { id: 2, label: 'Window 2 — Master', winW: 1800, winH: 1500, hoodW: 1800, hoodWCustom: false, hoodH: 1500, matchFullH: true, depth: 350, qty: 1 },
+    { id: 3, label: 'Window 3 — Bed 2', winW: 1200, winH: 1200, hoodW: 1200, hoodWCustom: false, hoodH: 1200, matchFullH: true, depth: 350, qty: 2 },
+  ];
+  state.activeIndex = 0;
+  renderAll();
+}
+
+function applyPreset(w, h) {
+  const win = activeWin();
+  win.winW = w;
+  win.winH = h;
+  if (!win.hoodWCustom) win.hoodW = w;
+  if (win.matchFullH || state.profile === 'B') win.hoodH = h;
+  renderAll();
+}
+
+function onWindowWidthInput() {
+  const win = activeWin();
+  win.winW = Math.max(500, Math.min(4200, Number(document.getElementById('inpWinW').value) || 1500));
+  if (!win.hoodWCustom) win.hoodW = win.winW;
+  renderAll();
+}
+function onWindowWidthSlider() {
+  const win = activeWin();
+  win.winW = Number(document.getElementById('rngWinW').value);
+  if (!win.hoodWCustom) win.hoodW = win.winW;
+  renderAll();
+}
+function onWindowHeightInput() {
+  const win = activeWin();
+  win.winH = Math.max(400, Math.min(2700, Number(document.getElementById('inpWinH').value) || 1800));
+  if (win.matchFullH || state.profile === 'B') win.hoodH = win.winH;
+  renderAll();
+}
+function onWindowHeightSlider() {
+  const win = activeWin();
+  win.winH = Number(document.getElementById('rngWinH').value);
+  if (win.matchFullH || state.profile === 'B') win.hoodH = win.winH;
+  renderAll();
+}
+function onHoodWidthInput() {
+  const win = activeWin();
+  win.hoodW = Math.max(500, Math.min(4200, Number(document.getElementById('inpHoodW').value) || win.winW));
+  win.hoodWCustom = (win.hoodW !== win.winW);
+  renderAll();
+}
+function resetHoodWidthToWindow() {
+  const win = activeWin();
+  win.hoodW = win.winW;
+  win.hoodWCustom = false;
+  renderAll();
+}
+function onHoodHeightInput() {
+  const win = activeWin();
+  win.hoodH = Math.max(250, Math.min(2700, Number(document.getElementById('inpHoodH').value) || 1200));
+  win.matchFullH = (win.hoodH === win.winH);
+  renderAll();
+}
+function onHoodHeightSlider() {
+  const win = activeWin();
+  win.hoodH = Number(document.getElementById('rngHoodH').value);
+  win.matchFullH = (win.hoodH === win.winH);
+  renderAll();
+}
+function toggleMatchFullH() {
+  const win = activeWin();
+  win.matchFullH = document.getElementById('chkMatchFullH').checked;
+  if (win.matchFullH) win.hoodH = win.winH;
+  renderAll();
+}
+function onDepthInput() {
+  const maxD = state.frontEdge === 'no-fold' ? 450 : 750;
+  const v = Math.max(200, Math.min(maxD, Number(document.getElementById('inpDepth').value) || 350));
+  const win = activeWin();
+  win.depth = v;
+  if (!win.taperEnabled) { win.dTL = v; win.dTR = v; win.dBL = v; win.dBR = v; }
+  renderAll();
+}
+function onDepthSlider() {
+  const maxD = state.frontEdge === 'no-fold' ? 450 : 650;
+  const v = Math.min(maxD, Number(document.getElementById('rngDepth').value));
+  const win = activeWin();
+  win.depth = v;
+  if (!win.taperEnabled) { win.dTL = v; win.dTR = v; win.dBL = v; win.dBR = v; }
+  renderAll();
+}
+function toggleTaper() {
+  const win = activeWin();
+  win.taperEnabled = document.getElementById('chkTaper').checked;
+  if (win.taperEnabled && win.dTL === win.dTR && win.dTL === win.dBL) {
+    // Seed a subtle taper preview when toggled on so user immediately sees it work!
+    win.dTL = Math.min(state.frontEdge === 'no-fold' ? 450 : 750, Math.max(300, win.depth));
+    win.dTR = Math.max(200, win.dTL - 125);
+    win.dBL = Math.max(200, win.dTL - 125);
+    win.dBR = win.dTR;
+  }
+  renderAll();
+}
+function onTaperInput() {
+  const maxD = state.frontEdge === 'no-fold' ? 450 : 750;
+  const clamp = id => Math.max(100, Math.min(maxD, Number(document.getElementById(id).value) || 300));
+  const win = activeWin();
+  win.dTL = clamp('inpDTL');
+  win.dTR = clamp('inpDTR');
+  win.dBL = clamp('inpDBL');
+  win.dBR = clamp('inpDBR');
+  win.depth = Math.max(win.dTL, win.dTR, win.dBL, win.dBR);
+  renderAll();
+}
+function loadNorthFremantleTaper() {
+  state.profile = 'L';
+  state.orientation = 'top-left';
+  state.frontEdge = 'fold40';
+  const win = activeWin();
+  win.label = 'N. Fremantle Tapered L';
+  win.winW = 3000;
+  win.winH = 1225;
+  win.hoodW = 3000;
+  win.hoodWCustom = false;
+  win.hoodH = 1225;
+  win.matchFullH = true;
+  win.taperEnabled = true;
+  win.dTL = 500;
+  win.dTR = 350;
+  win.dBL = 350;
+  win.dBR = 350;
+  win.depth = 500;
+  setCamera('hero');
+  renderAll();
+}
+function updateActiveWindow() {
+  const win = activeWin();
+  win.label = document.getElementById('inpLabel').value || `Window ${state.activeIndex + 1}`;
+  win.qty = Math.max(1, Math.min(50, Number(document.getElementById('inpQty').value) || 1));
+  renderAll();
+}
+function stepQty(delta) {
+  const win = activeWin();
+  win.qty = Math.max(1, Math.min(50, win.qty + delta));
+  renderAll();
+}
+
+function setProfile(id) {
+  state.profile = id;
+  const prof = PROFILES.find(p => p.id === id);
+  if (prof.orientations.length) state.orientation = prof.orientations[0].id;
+  renderAll();
+}
+function setOrientation(oriId) { state.orientation = oriId; renderAll(); }
+function setFlange(f) { state.flange = f; renderAll(); }
+function setFrontEdge(edge) {
+  state.frontEdge = edge;
+  if (edge === 'no-fold') {
+    state.windows.forEach(w => { if (w.depth > 450) w.depth = 450; });
+  }
+  renderAll();
+}
+function setFinish(id) { state.finish = id; renderAll(); }
+function setViewMode(mode) {
+  state.viewMode = mode;
+  document.getElementById('viewport3D').classList.toggle('hidden', mode !== '3d');
+  document.getElementById('viewport2D').classList.toggle('hidden', mode !== '2d');
+  document.getElementById('cameraPresets').classList.toggle('hidden', mode !== '3d');
+  renderAll();
+}
+function setCamera(preset) {
+  if (preset === 'hero')   { state.cam.yaw = -0.72; state.cam.pitch = 0.16;  state.cam.zoom = 1.0; }
+  if (preset === 'corner') { state.cam.yaw = -0.95; state.cam.pitch = 0.24;  state.cam.zoom = 1.38; }
+  if (preset === 'under')  { state.cam.yaw = -0.58; state.cam.pitch = -0.52; state.cam.zoom = 1.22; }
+  if (preset === 'front')  { state.cam.yaw = 0;     state.cam.pitch = 0.02;  state.cam.zoom = 1.02; }
+  if (preset === 'top')    { state.cam.yaw = -0.35; state.cam.pitch = 0.92;  state.cam.zoom = 1.0; }
+  render3D();
+}
+function updateFormula() {
+  state.formula.base3mm = Number(document.getElementById('cfgBase3mm').value) || 230;
+  state.formula.area3mm = Number(document.getElementById('cfgArea3mm').value) || 365;
+  state.formula.base5mm = Number(document.getElementById('cfgBase5mm').value) || 260;
+  state.formula.area5mm = Number(document.getElementById('cfgArea5mm').value) || 475;
+  state.formula.hardwareEach = Number(document.getElementById('cfgHardware').value) || 45;
+  state.formula.premMult = Number(document.getElementById('cfgPremMult').value) || 18;
+  renderAll();
+}
+
+function profileMiniSvg(id) {
+  // Miniature 3/4 architectural window + projecting hood shape icon
+  const windowBase = `
+    <rect x="18" y="10" width="32" height="32" rx="1" fill="#38bdf8" fill-opacity="0.22" stroke="currentColor" stroke-opacity="0.45" stroke-width="1"/>
+    <line x1="34" y1="10" x2="34" y2="42" stroke="currentColor" stroke-opacity="0.35" stroke-width="1"/>
+  `;
+  if (id === 'U') {
+    return `<svg viewBox="0 0 60 52" class="w-12 h-10 mb-1" fill="none">
+      ${windowBase}
+      <polygon points="50,10 41,16 41,46 50,40" fill="currentColor" fill-opacity="0.38"/>
+      <polygon points="18,10 9,16 9,46 18,40" fill="currentColor" fill-opacity="0.72"/>
+      <polygon points="18,10 50,10 41,16 9,16" fill="currentColor" fill-opacity="0.92"/>
+      <polyline points="9,46 9,16 41,16 41,46" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+      <line x1="9" y1="46" x2="18" y2="40" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.7"/>
+      <line x1="41" y1="46" x2="50" y2="40" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.7"/>
+    </svg>`;
+  }
+  if (id === 'B') {
+    return `<svg viewBox="0 0 60 52" class="w-12 h-10 mb-1" fill="none">
+      ${windowBase}
+      <polygon points="18,42 50,42 41,48 9,48" fill="currentColor" fill-opacity="0.52"/>
+      <polygon points="50,10 41,16 41,48 50,42" fill="currentColor" fill-opacity="0.38"/>
+      <polygon points="18,10 9,16 9,48 18,42" fill="currentColor" fill-opacity="0.72"/>
+      <polygon points="18,10 50,10 41,16 9,16" fill="currentColor" fill-opacity="0.92"/>
+      <rect x="9" y="16" width="32" height="32" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+    </svg>`;
+  }
+  if (id === 'L') {
+    return `<svg viewBox="0 0 60 52" class="w-12 h-10 mb-1" fill="none">
+      ${windowBase}
+      <polygon points="18,10 9,16 9,46 18,40" fill="currentColor" fill-opacity="0.75"/>
+      <polygon points="18,10 50,10 41,16 9,16" fill="currentColor" fill-opacity="0.92"/>
+      <polyline points="9,46 9,16 41,16" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/>
+      <line x1="41" y1="16" x2="50" y2="10" stroke="currentColor" stroke-width="1.4"/>
+      <line x1="9" y1="46" x2="18" y2="40" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.7"/>
+    </svg>`;
+  }
+  if (id === 'J') {
+    return `<svg viewBox="0 0 60 52" class="w-12 h-10 mb-1" fill="none">
+      ${windowBase}
+      <polygon points="18,10 50,10 41,16 9,16" fill="currentColor" fill-opacity="0.92"/>
+      <rect x="9" y="16" width="32" height="2.6" fill="currentColor" fill-opacity="0.78" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+      <line x1="41" y1="16" x2="50" y2="10" stroke="currentColor" stroke-width="1.3"/>
+      <line x1="9" y1="16" x2="18" y2="10" stroke="currentColor" stroke-width="1.3"/>
+    </svg>`;
+  }
+  // R (Chamfered Tapered Sides)
+  return `<svg viewBox="0 0 60 52" class="w-12 h-10 mb-1" fill="none">
+    ${windowBase}
+    <polygon points="50,10 41,16 47,42 50,42" fill="currentColor" fill-opacity="0.38"/>
+    <polygon points="18,10 9,16 15,42 18,42" fill="currentColor" fill-opacity="0.75"/>
+    <polygon points="18,10 50,10 41,16 9,16" fill="currentColor" fill-opacity="0.92"/>
+    <polyline points="15,42 9,16 41,16 47,42" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+  </svg>`;
+}
+
+function initControls() {
+  document.getElementById('profileButtons').innerHTML = PROFILES.map(p => `
+    <button onclick="setProfile('${p.id}')" id="profBtn_${p.id}"
+      class="flex flex-col items-center justify-center py-2 px-1 rounded-lg border border-[var(--border)] text-xs transition">
+      ${profileMiniSvg(p.id)}
+      <span class="font-bold text-xs leading-tight">${p.id} Hood</span>
+      <span class="text-[10px] opacity-75 truncate max-w-full">${p.short.split(' ')[0]}</span>
+    </button>
+  `).join('');
+
+  document.getElementById('presetButtons').innerHTML = PRESETS.map(pr => `
+    <button onclick="applyPreset(${pr.w}, ${pr.h})"
+      class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] font-mono transition">
+      ${pr.label}
+    </button>
+  `).join('');
+
+  const renderSwatch = f => `
+    <button onclick="setFinish('${f.id}')" id="swatch_${f.id}" title="${f.name} (${f.code})"
+      class="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]/85 hover:bg-[var(--secondary)] transition text-[11px] text-left">
+      <span class="w-4 h-4 rounded-full border border-white/25 shrink-0 shadow-inner" style="background:${f.hex}"></span>
+      <span class="truncate font-medium">${f.name}</span>
+    </button>
+  `;
+  document.getElementById('swatchesStandard').innerHTML = FINISHES.filter(f => f.tier === 'standard').map(renderSwatch).join('');
+  document.getElementById('swatchesPremium').innerHTML = FINISHES.filter(f => f.tier === 'premium').map(renderSwatch).join('');
+
+  const canvas = document.getElementById('canvas3d');
+  canvas.addEventListener('pointerdown', e => {
+    state.cam.dragging = true; state.cam.lastX = e.clientX; state.cam.lastY = e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!state.cam.dragging) return;
+    const dx = e.clientX - state.cam.lastX, dy = e.clientY - state.cam.lastY;
+    state.cam.lastX = e.clientX; state.cam.lastY = e.clientY;
+    state.cam.yaw += dx * 0.008;
+    state.cam.pitch = Math.max(-0.95, Math.min(1.15, state.cam.pitch + dy * 0.007));
+    render3D();
+  });
+  canvas.addEventListener('pointerup', () => { state.cam.dragging = false; });
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    state.cam.zoom = Math.max(0.6, Math.min(1.85, state.cam.zoom - e.deltaY * 0.001));
+    render3D();
+  }, { passive: false });
+  window.addEventListener('resize', renderAll);
+}
+
+function renderAll() {
+  const win = activeWin();
+  const prof = PROFILES.find(p => p.id === state.profile);
+  const fin = FINISHES.find(f => f.id === state.finish);
+  const calc = calculateWindow(win);
+
+  // Sync window form inputs cleanly
+  document.getElementById('inpLabel').value = win.label;
+  document.getElementById('inpQty').value = win.qty;
+  document.getElementById('inpWinW').value = win.winW;
+  document.getElementById('rngWinW').value = Math.min(3600, win.winW);
+  document.getElementById('inpWinH').value = win.winH;
+  document.getElementById('rngWinH').value = Math.min(2700, win.winH);
+  document.getElementById('inpHoodW').value = win.hoodW;
+  document.getElementById('inpHoodH').value = calc.effHoodH;
+  document.getElementById('rngHoodH').value = Math.min(2700, calc.effHoodH);
+  const isNoFold = state.frontEdge === 'no-fold';
+  const maxInputDepth = isNoFold ? 450 : 750;
+  const maxSliderDepth = isNoFold ? 450 : 650;
+  document.getElementById('inpDepth').max = maxInputDepth;
+  document.getElementById('rngDepth').max = maxSliderDepth;
+  document.getElementById('inpDepth').value = calc.effDepth;
+  document.getElementById('rngDepth').value = Math.min(maxSliderDepth, calc.effDepth);
+  document.getElementById('depthMaxHint').classList.toggle('hidden', !isNoFold);
+
+  // Sync Tapered Panel Ends UI
+  const hasLeftSide = (state.profile === 'B') || (state.profile === 'U' && state.orientation !== 'open-left') || (state.profile === 'L' && state.orientation === 'top-left') || (state.profile === 'R');
+  const hasRightSide = (state.profile === 'B') || (state.profile === 'U' && state.orientation !== 'open-right') || (state.profile === 'L' && state.orientation === 'top-right') || (state.profile === 'R');
+  document.getElementById('chkTaper').checked = !!win.taperEnabled;
+  document.getElementById('taperControlsWrap').classList.toggle('hidden', !win.taperEnabled);
+  document.getElementById('taperBLWrap').classList.toggle('hidden', !hasLeftSide);
+  document.getElementById('taperBRWrap').classList.toggle('hidden', !hasRightSide);
+  ['inpDTL','inpDTR','inpDBL','inpDBR'].forEach(id => { document.getElementById(id).max = maxInputDepth; });
+  document.getElementById('inpDTL').value = calc.cd.dTL;
+  document.getElementById('inpDTR').value = calc.cd.dTR;
+  document.getElementById('inpDBL').value = calc.cd.dBL;
+  document.getElementById('inpDBR').value = calc.cd.dBR;
+  document.getElementById('chkMatchFullH').checked = (win.matchFullH || state.profile === 'B');
+  document.getElementById('btnResetHoodW').classList.toggle('hidden', !win.hoodWCustom);
+  document.getElementById('hoodWHint').textContent = win.hoodWCustom ? 'Custom width' : 'Auto-matched';
+
+  document.getElementById('hoodDropWrap').style.opacity = prof.hasHeight ? '1' : '0.45';
+  document.getElementById('inpHoodH').disabled = !prof.hasHeight || state.profile === 'B';
+  document.getElementById('rngHoodH').disabled = !prof.hasHeight || state.profile === 'B';
+
+  // Window Tabs
+  document.getElementById('windowTabs').innerHTML = state.windows.map((w, idx) => {
+    const active = idx === state.activeIndex;
+    return `
+      <button onclick="selectWindow(${idx})" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs border transition ${
+        active
+          ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-semibold'
+          : 'bg-[var(--background)] text-[var(--foreground)] border-[var(--border)] hover:bg-[var(--secondary)]'
+      }">
+        <span>${w.label}</span>
+        <span class="font-mono text-[10px] opacity-75">${w.winW}×${w.winH}</span>
+        ${state.windows.length > 1 ? `<span onclick="removeWindow(${idx}, event)" class="ml-0.5 opacity-70 hover:opacity-100 font-bold">×</span>` : ''}
+      </button>
+    `;
+  }).join('');
+
+  // Section 1 active styles
+  document.getElementById('btnFlangeOut').className = state.flange === 'toe-out'
+    ? 'px-2.5 py-1 rounded-md font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]'
+    : 'px-2.5 py-1 rounded-md font-medium text-[var(--muted-foreground)]';
+  document.getElementById('btnFlangeIn').className = state.flange === 'toe-in'
+    ? 'px-2.5 py-1 rounded-md font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]'
+    : 'px-2.5 py-1 rounded-md font-medium text-[var(--muted-foreground)]';
+  document.getElementById('btnFrontFold').className = !isNoFold
+    ? 'px-2.5 py-1 rounded-md font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]'
+    : 'px-2.5 py-1 rounded-md font-medium text-[var(--muted-foreground)]';
+  document.getElementById('btnNoFrontFold').className = isNoFold
+    ? 'px-2.5 py-1 rounded-md font-semibold bg-[#b8643c] text-white'
+    : 'px-2.5 py-1 rounded-md font-medium text-[var(--muted-foreground)]';
+  document.getElementById('frontEdgeHint').textContent = isNoFold
+    ? '6mm Aluminium Blade Edge · Max 450mm projection · +30%'
+    : 'Standard 40mm return fold (3mm ≤400mm · 5mm >400mm)';
+  document.getElementById('tab3D').className = state.viewMode === '3d'
+    ? 'px-3 py-1 rounded-md font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]'
+    : 'px-3 py-1 rounded-md font-medium text-[var(--muted-foreground)]';
+  document.getElementById('tab2D').className = state.viewMode === '2d'
+    ? 'px-3 py-1 rounded-md font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]'
+    : 'px-3 py-1 rounded-md font-medium text-[var(--muted-foreground)]';
+
+  PROFILES.forEach(p => {
+    const el = document.getElementById('profBtn_' + p.id);
+    if (!el) return;
+    el.className = p.id === state.profile
+      ? 'flex flex-col items-center justify-center py-2 px-1 rounded-lg border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] text-xs transition'
+      : 'flex flex-col items-center justify-center py-2 px-1 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-xs transition';
+  });
+
+  const oriWrap = document.getElementById('orientationWrap');
+  if (prof.orientations.length) {
+    oriWrap.classList.remove('hidden');
+    document.getElementById('orientationButtons').innerHTML = prof.orientations.map(o => `
+      <button onclick="setOrientation('${o.id}')" class="px-2 py-1 rounded border transition ${
+        state.orientation === o.id
+          ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-medium'
+          : 'border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)]'
+      }">${o.label}</button>
+    `).join('');
+  } else oriWrap.classList.add('hidden');
+
+  FINISHES.forEach(f => {
+    const el = document.getElementById('swatch_' + f.id);
+    if (!el) return;
+    const isSel = f.id === state.finish;
+    el.classList.toggle('border-[var(--primary)]', isSel);
+    el.classList.toggle('bg-[var(--secondary)]', isSel);
+    el.classList.toggle('ring-1', isSel);
+    el.classList.toggle('ring-[var(--primary)]', isSel);
+  });
+
+  // HUD & Badges
+  const flangeLabel = state.flange === 'toe-out' ? '70mm Toe-Out' : '70mm Toe-In';
+  document.getElementById('profileSummaryLabel').textContent = `${prof.name} (${prof.short})`;
+  document.getElementById('viewportWindowBadge').textContent = `Viewing: ${win.label}`;
+  document.getElementById('hudProfileTitle').textContent = `${win.label} · ${prof.name}`;
+  document.getElementById('hudThicknessBadge').textContent = `${calc.thicknessMm}mm · ${calc.windClass}`;
+  document.getElementById('hudDims').textContent = `Window: ${win.winW}×${win.winH}mm · Hood: ${win.hoodW}W × ${calc.effHoodH}Drop × ${calc.depthLabel}Proj`;
+  document.getElementById('hudOverall').textContent = isNoFold
+    ? `1° fall · 6mm blade (no front fold) · ${flangeLabel} flange`
+    : `1° fall · 40mm front fold · ${flangeLabel} flange`;
+  document.getElementById('hudSwatchDot').style.background = fin.hex;
+  document.getElementById('hudFinishName').textContent = `${fin.name} (${fin.code})`;
+  document.getElementById('finishTierBadge').textContent = fin.tier === 'premium' ? `+${state.formula.premMult}%` : 'Std';
+
+  document.getElementById('specWeightReadout').textContent = `Est. ${calc.weightKg.toFixed(1)} kg / unit`;
+  document.getElementById('engMaterialLabel').textContent = `${calc.thicknessMm}.0mm 5052 Marine Alu · ${calc.windClass} Wind Class*`;
+  document.getElementById('statPanels').textContent = `${calc.panelCount} flat panels`;
+  document.getElementById('statGussets').textContent = `${calc.totalGussets} @ 1200mm cts`;
+  document.getElementById('statJoins').textContent = calc.backToBackJoins > 0 ? `${calc.backToBackJoins} back-to-back (>2000mm)` : 'Single piece (≤2000mm)';
+  document.getElementById('statFlange').textContent = flangeLabel;
+
+  const badges = [
+    isNoFold
+      ? `<span class="px-2.5 py-1 rounded-md border border-[#d68c67] text-[#e69a74] font-medium">✓ 6mm Alu Blade (No front fold · Max 450mm · +30%)</span>`
+      : `<span class="px-2.5 py-1 rounded-md bg-[var(--secondary)] border border-[var(--border)]">✓ ${calc.thicknessMm}mm Alu (${calc.effDepth > 400 ? '>400mm depth auto-upgraded to 5mm' : '≤400mm depth'})</span>`,
+    `<span class="px-2.5 py-1 rounded-md bg-[var(--secondary)] border border-[var(--border)]">✓ 1° top fall</span>`,
+    isNoFold
+      ? `<span class="px-2.5 py-1 rounded-md bg-[var(--secondary)] border border-[var(--border)]">✓ Razor-clean blade edge (No front fold)</span>`
+      : `<span class="px-2.5 py-1 rounded-md bg-[var(--secondary)] border border-[var(--border)]">✓ 40mm front fold</span>`,
+    `<span class="px-2.5 py-1 rounded-md bg-[var(--secondary)] border border-[var(--border)]">✓ ${flangeLabel} rear flange</span>`,
+    `<span class="px-2.5 py-1 rounded-md bg-[var(--secondary)] border border-[var(--border)]">✓ Bolt-in gussets @ 1200mm cts</span>`
+  ];
+  if (calc.backToBackJoins > 0) {
+    badges.push(`<span class="px-2.5 py-1 rounded-md border border-[var(--warning)] text-[var(--warning)] font-medium">⚡ Span &gt; 2000mm: Back-to-back angle joint</span>`);
+  }
+  document.getElementById('engineeringBadges').innerHTML = badges.join('');
+
+  document.getElementById('activeWinPriceLabel').textContent = `${win.label} Estimate (ex GST)`;
+  document.getElementById('priceTotal').textContent = `$${calc.total.toLocaleString()}`;
+  document.getElementById('pricePerUnit').textContent = `($${calc.unitPrice.toLocaleString()} / unit)`;
+  document.getElementById('thicknessPricePill').textContent = `${calc.thicknessMm}mm · ${calc.windClass}`;
+  document.getElementById('brkFab').textContent = `$${calc.fabTotal.toLocaleString()}`;
+  document.getElementById('brkCoat').textContent = calc.coatTotal > 0 ? `+$${calc.coatTotal.toLocaleString()}` : 'Included';
+  document.getElementById('brkHardware').textContent = `$${calc.hardwareTotal.toLocaleString()}`;
+
+  if (state.viewMode === '3d') render3D();
+  else render2D();
+  renderSchedule();
+}
+
+function renderSchedule() {
+  const totalCount = state.windows.reduce((s, w) => s + w.qty, 0);
+  document.getElementById('headerWindowCount').textContent = totalCount;
+
+  document.getElementById('scheduleRows').innerHTML = state.windows.map((w, idx) => {
+    const c = calculateWindow(w);
+    const active = idx === state.activeIndex;
+    return `
+      <tr onclick="selectWindow(${idx})" class="cursor-pointer transition ${active ? 'bg-[var(--secondary)]/80 font-medium' : 'hover:bg-[var(--background)]'}">
+        <td class="py-2.5 pr-3 font-semibold">${active ? '▶ ' : ''}${w.label}</td>
+        <td class="py-2.5 pr-3 font-mono">${w.winW} × ${w.winH} mm</td>
+        <td class="py-2.5 pr-3 font-mono">${w.hoodW}W × ${c.effHoodH}Drop × ${w.depth}Proj</td>
+        <td class="py-2.5 pr-3 font-mono">${c.thicknessMm}mm (${c.windClass})</td>
+        <td class="py-2.5 pr-3 text-right font-mono">${w.qty}</td>
+        <td class="py-2.5 pr-3 text-right font-mono font-semibold">$${c.total.toLocaleString()}</td>
+        <td class="py-2.5 text-right">
+          ${state.windows.length > 1 ? `<button onclick="removeWindow(${idx}, event)" class="text-[var(--error)] hover:underline">Remove</button>` : '<span class="text-[var(--muted-foreground)]">Active</span>'}
+        </td>
+      </tr>
+    `;
+  }).join('');
+  updateTotals();
+}
+
+function updateTotals() {
+  const mode = document.getElementById('selFreightMode').value;
+  document.getElementById('postcodeWrap').classList.toggle('hidden', mode === 'pickup');
+  document.getElementById('tailgateWrap').classList.toggle('hidden', mode === 'pickup');
+  let subTotal = 0, totalWeight = 0;
+  for (const w of state.windows) {
+    const c = calculateWindow(w);
+    subTotal += c.total; totalWeight += c.weightKg * w.qty;
+  }
+  const freight = estimateFreight(totalWeight);
+  document.getElementById('freightReadout').textContent = freight.label;
+  document.getElementById('projectGrandTotal').textContent = `$${(subTotal + freight.cost).toLocaleString()}`;
+}
+
+function openQuoteModal() {
+  const prof = PROFILES.find(p => p.id === state.profile);
+  const fin = FINISHES.find(f => f.id === state.finish);
+  let subTotal = 0, totalWeight = 0;
+  const rows = state.windows.map(w => {
+    const c = calculateWindow(w);
+    subTotal += c.total; totalWeight += c.weightKg * w.qty;
+    return `
+      <tr class="border-b border-[var(--border)]">
+        <td class="py-2 pr-2 font-medium">${w.label}</td>
+        <td class="py-2 pr-2 font-mono">${w.winW}×${w.winH} mm</td>
+        <td class="py-2 pr-2 font-mono">${w.hoodW}W × ${c.effHoodH}Drop × ${w.depth}Proj<br><span class="text-[var(--muted-foreground)]">${c.thicknessMm}mm (${c.windClass})</span></td>
+        <td class="py-2 pr-2 text-right font-mono">${w.qty}</td>
+        <td class="py-2 text-right font-mono font-semibold">$${c.total.toLocaleString()}</td>
+      </tr>
+    `;
+  }).join('');
+
+  const freight = estimateFreight(totalWeight);
+  const grandEx = subTotal + freight.cost, gst = Math.round(grandEx * 0.1), grandInc = grandEx + gst;
+
+  document.getElementById('quoteModalContent').innerHTML = `
+    <div class="flex flex-wrap justify-between gap-2 text-[var(--muted-foreground)]">
+      <span>Style: <strong class="text-[var(--foreground)]">${prof.name} · ${fin.name} · 70mm ${state.flange === 'toe-in' ? 'Toe-In' : 'Toe-Out'}</strong></span>
+      <span>Total Est. Weight: <strong class="text-[var(--foreground)]">${Math.round(totalWeight)} kg</strong></span>
+    </div>
+    <table class="w-full text-left border-collapse">
+      <thead>
+        <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+          <th class="py-1.5 pr-2">Window</th><th class="py-1.5 pr-2">Window Size</th><th class="py-1.5 pr-2">Hood Spec</th>
+          <th class="py-1.5 pr-2 text-right">Qty</th><th class="py-1.5 text-right">Subtotal</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3 space-y-1.5 font-mono">
+      <div class="flex justify-between"><span>All Hoods Subtotal (ex GST)</span><span>$${subTotal.toLocaleString()}</span></div>
+      <div class="flex justify-between text-[var(--muted-foreground)]"><span>${freight.label}</span><span>$${freight.cost.toLocaleString()}</span></div>
+      <div class="flex justify-between text-[var(--muted-foreground)]"><span>GST (10%)</span><span>$${gst.toLocaleString()}</span></div>
+      <div class="flex justify-between text-sm font-bold pt-1.5 border-t border-[var(--border)]"><span>Indicative Total (inc GST)</span><span>$${grandInc.toLocaleString()}</span></div>
+    </div>
+  `;
+  document.getElementById('leadConfirmMsg').textContent = '';
+  document.getElementById('quoteModal').classList.remove('hidden');
+}
+
+function simulateQuoteSend() {
+  const name = document.getElementById('leadName').value.trim();
+  const email = document.getElementById('leadEmail').value.trim();
+  if (!name || !email) { document.getElementById('leadConfirmMsg').textContent = 'Please enter your name and email to demo submission.'; return; }
+  document.getElementById('leadConfirmMsg').textContent = `✓ Full window schedule packaged for ${name} (${email}) — ready to route to sales@hoodee.com.au!`;
+}
+function openFormulaModal() { document.getElementById('formulaModal').classList.remove('hidden'); }
+function openUploadModal() { document.getElementById('uploadModal').classList.remove('hidden'); }
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+// Preload David's teaser hero background for the 3D viewport
+window._heroBgImg = new Image();
+window._heroBgImg.onload = () => { if (state.viewMode === '3d') render3D(); };
+window._heroBgImg.src = '/media/04_9737.jpg';
+
+initControls();
+renderAll();
+
+// =========================================================================
+// EMBEDDED VIDEO-TOUR DEMO MODE (?demo=1) FOR LANDING PAGE SHOWCASE
+// Drives the live 3D Estimator smoothly through all features in real time!
+// =========================================================================
+(function initDemoTour() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('demo') !== '1') return;
+
+  // Compact header cleanly inside embedded showcase frame
+  const headerEl = document.querySelector('header');
+  if (headerEl) headerEl.style.paddingBottom = '6px';
+
+  let demoPlaying = true;
+  let demoStep = 0;
+  let stepStartedAt = performance.now();
+  const STEP_MS = 4600;
+  let baseYaw = -0.45;
+  let targetPitch = 0.24;
+
+  function applyDemoChapter(idx) {
+    demoStep = ((idx % 6) + 6) % 6;
+    stepStartedAt = performance.now();
+    const win = activeWin();
+    state.viewMode = '3d';
+    state.showWall = true;
+    state.showWindow = true;
+    state.showDims = true;
+
+    if (demoStep === 0) {
+      // Chapter 1: Full Box & U-Hood Profiles
+      state.profile = 'B';
+      state.frontEdge = 'fold40';
+      state.flange = 'toe-out';
+      state.finish = 'monument';
+      state.showJoints = false;
+      win.label = 'W01 · Living Box';
+      win.winW = 1650; win.winH = 1650; win.hoodW = 1650; win.hoodH = 1650;
+      win.taperEnabled = false; win.depth = 400; win.dTL = 400; win.dTR = 400; win.dBL = 400; win.dBR = 400;
+      baseYaw = -0.46; targetPitch = 0.22; state.cam.zoom = 1.02;
+    } else if (demoStep === 1) {
+      // Chapter 2: Instant Architectural Finishes (Weathered Corten)
+      state.profile = 'U';
+      state.orientation = 'open-bottom';
+      state.frontEdge = 'fold40';
+      state.finish = 'corten';
+      state.showJoints = false;
+      win.label = 'W01 · Coastal U-Hood';
+      win.winW = 1800; win.winH = 1600; win.hoodW = 1800; win.hoodH = 1150;
+      win.taperEnabled = false; win.depth = 380; win.dTL = 380; win.dTR = 380; win.dBL = 380; win.dBR = 380;
+      baseYaw = 0.42; targetPitch = 0.24; state.cam.zoom = 1.04;
+    } else if (demoStep === 2) {
+      // Chapter 3: Wide-Span Sizing & Auto 5mm N3 Upgrade (>400mm depth, >2000mm span)
+      state.profile = 'R';
+      state.frontEdge = 'fold40';
+      state.finish = 'woodland';
+      state.showJoints = false;
+      win.label = 'W01 · Wide 5mm Chamfer';
+      win.winW = 2400; win.winH = 1500; win.hoodW = 2400; win.hoodH = 1500;
+      win.taperEnabled = false; win.depth = 500; win.dTL = 500; win.dTR = 500; win.dBL = 125; win.dBR = 125;
+      baseYaw = -0.52; targetPitch = 0.20; state.cam.zoom = 1.0;
+    } else if (demoStep === 3) {
+      // Chapter 4: 6mm Blade-Edge (No Front Fold, max 450mm, +30%)
+      state.profile = 'U';
+      state.orientation = 'open-bottom';
+      state.frontEdge = 'no-fold';
+      state.finish = 'nightsky';
+      state.showJoints = false;
+      win.label = 'W01 · 6mm Blade Edge';
+      win.winW = 1800; win.winH = 1600; win.hoodW = 1800; win.hoodH = 1600;
+      win.taperEnabled = false; win.depth = 450; win.dTL = 450; win.dTR = 450; win.dBL = 450; win.dBR = 450;
+      baseYaw = -0.62; targetPitch = 0.16; state.cam.zoom = 1.12;
+    } else if (demoStep === 4) {
+      // Chapter 5: Tapered Panel Ends (N. Fremantle L-Taper 500->350mm)
+      state.profile = 'L';
+      state.orientation = 'top-left';
+      state.frontEdge = 'fold40';
+      state.finish = 'bronze';
+      state.showJoints = false;
+      win.label = 'N. Fremantle L-Taper';
+      win.winW = 2600; win.winH = 1350; win.hoodW = 2600; win.hoodH = 1350;
+      win.taperEnabled = true; win.dTL = 500; win.dTR = 350; win.dBL = 350; win.dBR = 350; win.depth = 500;
+      baseYaw = -0.44; targetPitch = 0.24; state.cam.zoom = 1.02;
+    } else if (demoStep === 5) {
+      // Chapter 6: Underside Joints & Concealed Gussets Inspection
+      state.profile = 'U';
+      state.orientation = 'open-bottom';
+      state.frontEdge = 'fold40';
+      state.finish = 'surfmist';
+      state.showJoints = true;
+      win.label = 'W01 · Underside Joints';
+      win.winW = 2400; win.winH = 1500; win.hoodW = 2400; win.hoodH = 1200;
+      win.taperEnabled = false; win.depth = 450; win.dTL = 450; win.dTR = 450; win.dBL = 450; win.dBR = 450;
+      baseYaw = -0.35; targetPitch = -0.34; state.cam.zoom = 1.08;
+    }
+    state.cam.yaw = baseYaw;
+    state.cam.pitch = targetPitch;
+    renderAll();
+    try {
+      window.parent.postMessage({ type: 'HOODEE_DEMO_STATE', step: demoStep, playing: demoPlaying }, '*');
+    } catch (_) {}
+  }
+
+  window.addEventListener('message', (ev) => {
+    const d = ev.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.type === 'HOODEE_DEMO_SET_STEP' && typeof d.step === 'number') {
+      applyDemoChapter(d.step);
+    } else if (d.type === 'HOODEE_DEMO_TOGGLE_PLAY') {
+      demoPlaying = typeof d.playing === 'boolean' ? d.playing : !demoPlaying;
+      stepStartedAt = performance.now();
+      try {
+        window.parent.postMessage({ type: 'HOODEE_DEMO_STATE', step: demoStep, playing: demoPlaying }, '*');
+      } catch (_) {}
+    }
+  });
+
+  applyDemoChapter(0);
+
+  function tick(now) {
+    if (demoPlaying) {
+      const elapsed = now - stepStartedAt;
+      // Gentle cinematic 3D orbit within each chapter
+      const t = Math.min(1, elapsed / STEP_MS);
+      state.cam.yaw = baseYaw + Math.sin(t * Math.PI * 2) * 0.24;
+      state.cam.pitch = targetPitch + Math.sin(t * Math.PI) * 0.04;
+      render3D();
+      if (elapsed >= STEP_MS) {
+        applyDemoChapter(demoStep + 1);
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
