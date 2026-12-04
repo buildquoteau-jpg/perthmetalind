@@ -1,4 +1,5 @@
 import { promises as fs } from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import type {
   LeadAttachment,
@@ -10,7 +11,9 @@ import type {
 import { LEAD_SOURCE_META, PROJECT_STATUS_META, calculateProductionTimeline } from '@/domain/crm/workflows'
 import { createSupabaseAdminClient } from '../supabase/server'
 
-const DATA_DIR = path.join(process.cwd(), '.data')
+const DATA_DIR = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'hoodee-web-data')
+  : path.join(process.cwd(), '.data')
 const PROJECTS_FILE = path.join(DATA_DIR, 'projects.json')
 const CMS_FILE = path.join(DATA_DIR, 'cms-config.json')
 const ANALYTICS_FILE = path.join(DATA_DIR, 'analytics-events.json')

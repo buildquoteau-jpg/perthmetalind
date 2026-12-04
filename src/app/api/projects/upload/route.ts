@@ -36,18 +36,33 @@ export async function POST(req: NextRequest) {
 
     const safeName = (file.name || 'attachment').replace(/[^a-zA-Z0-9._-]/g, '_')
     const id = `att-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
-    const uploadsDir = path.join(process.cwd(), 'public', 'uploads', 'leads')
-    await fs.mkdir(uploadsDir, { recursive: true })
-    const outFile = `${id}-${safeName}`
     const buffer = Buffer.from(await file.arrayBuffer())
-    await fs.writeFile(path.join(uploadsDir, outFile), buffer)
+    const contentType = file.type || 'application/octet-stream'
+
+    let url: string
+    if (process.env.VERCEL) {
+      // Serverless staging fallback before Cloudflare R2 keys are wired: inline base64 data URI for images/PDFs
+      if (buffer.length > 1.8 * 1024 * 1024) {
+        return NextResponse.json(
+          { error: 'Staging preview upload limit is 1.8MB until Cloudflare R2 keys are connected.' },
+          { status: 413 }
+        )
+      }
+      url = `data:${contentType};base64,${buffer.toString('base64')}`
+    } else {
+      const uploadsDir = path.join(process.cwd(), 'public', 'uploads', 'leads')
+      await fs.mkdir(uploadsDir, { recursive: true })
+      const outFile = `${id}-${safeName}`
+      await fs.writeFile(path.join(uploadsDir, outFile), buffer)
+      url = `/uploads/leads/${outFile}`
+    }
 
     const attachment: LeadAttachment = {
       id,
       kind,
-      filename: file.name || outFile,
-      url: `/uploads/leads/${outFile}`,
-      contentType: file.type || 'application/octet-stream',
+      filename: file.name || safeName,
+      url,
+      contentType,
       sizeBytes: buffer.length,
       source,
       uploadedAt: new Date().toISOString(),
