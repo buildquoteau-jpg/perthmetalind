@@ -1890,8 +1890,17 @@ export default function HomeClient() {
             </div>
           </div>
 
-          {/* UNIFORM ARCHITECTURAL WALL FIXING DETAILS LIBRARY (8 Uniform CAD Plates + Master .DWG Download!) */}
-          <WallFixingDetailsLibrary />
+          {/* UNIFORM ARCHITECTURAL WALL FIXING DETAILS LIBRARY (David's 8 Original CAD Drawings + Full Edit Mode!) */}
+          <WallFixingDetailsLibrary
+            editMode={editMode}
+            getText={getText}
+            onSetText={(key, val) => {
+              setTexts((prev) => ({ ...prev, [key]: val }))
+              setDirty(true)
+            }}
+            getImg={getImg}
+            onPickImage={openImagePicker}
+          />
 
           {/* BOTTOM ROW: Specifier Pamphlet + WA Modular & Project Builders */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
