@@ -1477,9 +1477,10 @@ export default function HomeClient() {
                 href="/prototype/index.html"
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-2 px-5 py-3 text-xs uppercase tracking-[0.15em] font-semibold bg-white text-[#0b0c0e] hover:bg-zinc-200 transition"
+                className="inline-flex items-center gap-2.5 px-7 py-4 text-xs sm:text-sm uppercase tracking-[0.15em] font-bold bg-[#b8643c] text-white hover:bg-[#9f512c] transition shadow-xl border border-[#f2c3aa]/40"
               >
-                Try It Yourself — Open Full 3D Estimator
+                <Box className="w-4 h-4" />
+                Launch Interactive 3D Estimator
                 <ArrowUpRight className="w-4 h-4" />
               </a>
             </div>
@@ -1523,24 +1524,23 @@ export default function HomeClient() {
               )}
             </div>
 
-            {/* Video / Live Interactive 3D Viewport */}
-            <div className="relative w-full aspect-[16/10] sm:aspect-[16/9] bg-[#0b0d12] overflow-hidden">
+            {/* Video / Live Interactive 3D Viewport — Full-Area Clickable Link Straight to 3D Estimator */}
+            <div className="relative w-full aspect-[16/10] sm:aspect-[16/9] bg-[#0b0d12] overflow-hidden group">
               {customVideoUrl ? (
                 /\.(mp4|webm|ogg)(\?|$)/i.test(customVideoUrl) || customVideoUrl.startsWith('/api/files/') ? (
                   <video
                     src={customVideoUrl}
-                    controls
                     autoPlay
                     muted
                     loop
                     playsInline
-                    className="w-full h-full object-contain bg-black"
+                    className="w-full h-full object-contain bg-black pointer-events-none"
                   />
                 ) : (
                   <iframe
                     src={customVideoUrl}
                     title="Hoodee 3D Estimator Walkthrough Video"
-                    className="w-full h-full border-0"
+                    className="w-full h-full border-0 pointer-events-none"
                     allow="autoplay; fullscreen; picture-in-picture"
                     allowFullScreen
                   />
@@ -1551,11 +1551,11 @@ export default function HomeClient() {
                     ref={demoIframeRef}
                     src="/prototype/index.html?demo=1"
                     title="Hoodee Live 3D Estimator Feature Walkthrough"
-                    className="w-full h-full border-0"
+                    className="w-full h-full border-0 pointer-events-none"
                     loading="lazy"
                   />
-                  {/* Bottom Live Caption Pill (does not block viewer) */}
-                  <div className="pointer-events-none absolute bottom-3 left-3 right-3 sm:right-auto sm:max-w-xl bg-[#0b0c0e]/92 backdrop-blur-md border border-[#d68c67]/45 px-4 py-2.5 shadow-2xl">
+                  {/* Bottom Live Caption Pill */}
+                  <div className="pointer-events-none absolute bottom-3 left-3 right-3 sm:right-auto sm:max-w-xl bg-[#0b0c0e]/92 backdrop-blur-md border border-[#d68c67]/45 px-4 py-2.5 shadow-2xl z-10">
                     <div className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#e69a74]">
                       Feature {DEMO_CHAPTERS[demoChapter]?.code} of 06 · {DEMO_CHAPTERS[demoChapter]?.title}
                     </div>
@@ -1565,6 +1565,21 @@ export default function HomeClient() {
                   </div>
                 </>
               )}
+
+              {/* Full-Area Clickable Overlay Launching Full Interactive 3D Estimator in New Window */}
+              <a
+                href="/prototype/index.html"
+                target="_blank"
+                rel="noreferrer"
+                title="Click anywhere to open the full interactive 3D Estimator in a new window"
+                className="absolute inset-0 z-20 flex items-center justify-center bg-black/0 hover:bg-black/30 transition cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-3 px-7 py-4 text-xs sm:text-base uppercase tracking-[0.15em] font-bold bg-[#0b0c0e]/90 group-hover:bg-[#b8643c] text-white border-2 border-[#f2c3aa]/80 shadow-2xl backdrop-blur-md transition transform group-hover:scale-105">
+                  <Box className="w-5 h-5 text-[#f2c3aa] group-hover:text-white" />
+                  Click Here to Open &amp; Interact in 3D Estimator
+                  <ArrowUpRight className="w-5 h-5" />
+                </span>
+              </a>
             </div>
 
             {/* Interactive Feature Chapter Scrubber */}

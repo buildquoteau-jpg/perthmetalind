@@ -82,9 +82,6 @@
         <button onclick="toggleTheme()" id="btnThemeToggle" class="text-xs px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] transition font-medium">
           Light Mode
         </button>
-        <button onclick="openFormulaModal()" class="text-xs px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] transition font-medium">
-          Pricing Formula
-        </button>
         <button onclick="openUploadModal()" class="text-xs px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] transition font-medium">
           Upload Plans
         </button>
@@ -1204,14 +1201,14 @@ function render3D() {
     }
   }
 
-  // Polished Realistic Hardware: Flush 316 Stainless Bolts & Clean Hairline Panel Seams
+  // Subtle Realistic Hardware: Dark Low-Visibility Countersunk Fixings & Clean Hairline Panel Seams
   if (showJoints) {
     const drawFlushBolt = (pt3) => {
       const p = project(pt3);
-      ctx.beginPath(); ctx.arc(p.x, p.y, 2.6, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(18,22,28,0.85)'; ctx.fill();
-      ctx.beginPath(); ctx.arc(p.x, p.y, 1.5, 0, Math.PI * 2);
-      ctx.fillStyle = '#cbd5e1'; ctx.fill();
+      ctx.beginPath(); ctx.arc(p.x, p.y, 2.0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(12,15,20,0.68)'; ctx.fill();
+      ctx.beginPath(); ctx.arc(p.x, p.y, 1.05, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(58,66,78,0.88)'; ctx.fill();
     };
     const drawSeamLine = (pA, pB, alpha = 0.55) => {
       const a = project(pA), b = project(pB);
@@ -1230,16 +1227,16 @@ function render3D() {
         return topY + t - (fAtX * (zVal / Math.max(1, dAtX))) + 1.5;
       };
 
-      // End Corner Lap-Joints (3 flush countersunk SS bolts along each side top tab — exact tapered depth!)
+      // End Corner Lap-Joints (2 subtle dark countersunk fixings along each side top tab — exact tapered depth!)
       if (hasLeft) {
         const lx = -hoodW/2 + 22;
         drawSeamLine([-hoodW/2, topSurfaceAt(-hoodW/2, 2), 2], [-hoodW/2, topSurfaceAt(-hoodW/2, dTL - 2), dTL - 2], 0.42);
-        [0.18, 0.50, 0.82].forEach(frac => { const zVal = dTL * frac; drawFlushBolt([lx, topSurfaceAt(lx, zVal), zVal]); });
+        [0.24, 0.76].forEach(frac => { const zVal = dTL * frac; drawFlushBolt([lx, topSurfaceAt(lx, zVal), zVal]); });
       }
       if (hasRight) {
         const rx = hoodW/2 - 22;
         drawSeamLine([hoodW/2, topSurfaceAt(hoodW/2, 2), 2], [hoodW/2, topSurfaceAt(hoodW/2, dTR - 2), dTR - 2], 0.42);
-        [0.18, 0.50, 0.82].forEach(frac => { const zVal = dTR * frac; drawFlushBolt([rx, topSurfaceAt(rx, zVal), zVal]); });
+        [0.24, 0.76].forEach(frac => { const zVal = dTR * frac; drawFlushBolt([rx, topSurfaceAt(rx, zVal), zVal]); });
       }
 
       // Clean Hairline Panel Split Seam + Twin Flush Bolt Rows for Spans > 2,000mm

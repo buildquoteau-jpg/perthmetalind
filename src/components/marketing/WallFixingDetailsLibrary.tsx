@@ -25,7 +25,7 @@ export const FIXING_DETAILS: FixingDetailItem[] = [
       'M8 × 90mm stainless steel coach screws @ 200mm cts top & bottom fixed through timber batten; cladding runs over 75mm upturn lip.',
     spanNote:
       '400mm max (3mm Alu) · 600mm max (5mm Alu) · 800–1000mm custom w/ external gussets · 500mm max (5mm no front fold)',
-    defaultImage: '/media/fixing_cad/dtl_01_timber_frame.png',
+    defaultImage: '/media/fixing_cad/dtl_01_timber_frame.svg',
   },
   {
     id: 'brick-cover',
@@ -37,7 +37,7 @@ export const FIXING_DETAILS: FixingDetailItem[] = [
       'M8 × 90mm stainless steel coach screws & Mungo plugs @ 200mm cts (can be countersunk on site) with proprietary cover over upturn lip.',
     spanNote:
       '400mm max (3mm Alu) · 600mm max (5mm Alu) · 800–1000mm custom w/ external gussets · 500mm max (5mm no front fold)',
-    defaultImage: '/media/fixing_cad/dtl_02_brickwork_cover.png',
+    defaultImage: '/media/fixing_cad/dtl_02_brickwork_cover.svg',
   },
   {
     id: 'pre-window',
@@ -49,7 +49,7 @@ export const FIXING_DETAILS: FixingDetailItem[] = [
       'M8 × 90mm stainless steel coach screws & Mungo plugs @ 200mm cts fixed through brickwork/timber frame prior to window install.',
     spanNote:
       '400mm max (3mm, 40mm fold) · 600mm max (5mm, 40mm fold) · 800–1000mm custom w/ external gussets · 500mm max (no fold)',
-    defaultImage: '/media/fixing_cad/dtl_03_before_window.png',
+    defaultImage: '/media/fixing_cad/dtl_03_before_window.svg',
   },
   {
     id: 'double-fold',
@@ -61,7 +61,7 @@ export const FIXING_DETAILS: FixingDetailItem[] = [
       'M8 × 90mm stainless steel coach screws & Mungo plugs @ 200mm cts top & bottom with double-fold front edge profile.',
     spanNote:
       '400mm max (3mm Alu) · 600mm max (5mm Alu) · 800–1000mm custom w/ external gussets · 500mm max (5mm no front fold)',
-    defaultImage: '/media/fixing_cad/dtl_04_double_fold.png',
+    defaultImage: '/media/fixing_cad/dtl_04_double_fold.svg',
   },
   {
     id: 'base-cover',
@@ -73,7 +73,7 @@ export const FIXING_DETAILS: FixingDetailItem[] = [
       'Base hood fixed with M8 × 90mm stainless steel coach screws @ 200mm cts through timber batten with proprietary cover.',
     spanNote:
       '400mm max (3mm Alu) · 600mm max (5mm Alu) · 800–1000mm custom w/ external gussets · 500mm max (5mm no front fold)',
-    defaultImage: '/media/fixing_cad/dtl_05_base_hood_cover.png',
+    defaultImage: '/media/fixing_cad/dtl_05_base_hood_cover.svg',
   },
   {
     id: 'base-clad',
@@ -85,7 +85,7 @@ export const FIXING_DETAILS: FixingDetailItem[] = [
       'Base hood with cladding running over 75mm upturn lip; M8 × 90mm stainless steel coach screws @ 200mm cts through timber batten.',
     spanNote:
       '400mm max (3mm Alu) · 600mm max (5mm Alu) · 800–1000mm custom w/ external gussets · 500mm max (5mm no front fold)',
-    defaultImage: '/media/fixing_cad/dtl_06_base_hood_cladding.png',
+    defaultImage: '/media/fixing_cad/dtl_06_base_hood_cladding.svg',
   },
   {
     id: 'sharp-edge',
@@ -97,7 +97,7 @@ export const FIXING_DETAILS: FixingDetailItem[] = [
       'Sharp front edge detail without return fold; M8 × 90mm stainless steel coach screws @ 200mm cts (material can be countersunk on site).',
     spanNote:
       '400mm max (3mm Alu) · 600mm max (5mm Alu) · 800–1000mm custom w/ external gussets · 500mm max (5mm no front fold)',
-    defaultImage: '/media/fixing_cad/dtl_07_sharp_front_edge.png',
+    defaultImage: '/media/fixing_cad/dtl_07_sharp_front_edge.svg',
   },
   {
     id: 'panel-joints',
@@ -109,7 +109,7 @@ export const FIXING_DETAILS: FixingDetailItem[] = [
       '50×5mm flat bar to top or underside for hoods over 2m long or high; Corner Joint Folded, Corner Joint Bracket, or Butt Joint (welded option).',
     spanNote:
       'Original Perth Metal Industries CAD details · Full multi-detail .DWG included for Architects & Engineers',
-    defaultImage: '/media/fixing_cad/dtl_08_panel_joint_details.png',
+    defaultImage: '/media/fixing_cad/dtl_08_panel_joint_details.svg',
   },
 ]
 
@@ -318,9 +318,9 @@ export default function WallFixingDetailsLibrary({
                 </div>
                 <a
                   href={imgUrl}
-                  download={`Hoodee_${item.code}_${item.id}.png`}
+                  download={`Hoodee_${item.code}_${item.id}.svg`}
                   onClick={(e) => e.stopPropagation()}
-                  title={`Download ${item.code} CAD Plate (.PNG)`}
+                  title={`Download ${item.code} Vector CAD Plate (.SVG)`}
                   className="shrink-0 p-1.5 border border-zinc-300 bg-white text-zinc-700 hover:bg-[#141619] hover:text-white transition"
                 >
                   <Download className="w-3.5 h-3.5" />
@@ -383,11 +383,11 @@ export default function WallFixingDetailsLibrary({
           </button>
           <a
             href={resolveImg(`fixingLib.${current.id}.img`, current.defaultImage)}
-            download={`Hoodee_${current.code}_${current.id}.png`}
+            download={`Hoodee_${current.code}_${current.id}.svg`}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-[#9a4d2e] text-white hover:bg-[#7d3c22] transition"
           >
             <Download className="w-3.5 h-3.5" />
-            Save {current.code} (.PNG)
+            Save {current.code} (.SVG)
           </a>
         </div>
       </div>
@@ -412,10 +412,10 @@ export default function WallFixingDetailsLibrary({
               <div className="flex items-center gap-2">
                 <a
                   href={resolveImg(`fixingLib.${zoomItem.id}.img`, zoomItem.defaultImage)}
-                  download={`Hoodee_${zoomItem.code}_${zoomItem.id}.png`}
+                  download={`Hoodee_${zoomItem.code}_${zoomItem.id}.svg`}
                   className="inline-flex items-center gap-1 px-3 py-1 bg-white text-[#141619] font-semibold hover:bg-zinc-200"
                 >
-                  <Download className="w-3.5 h-3.5" /> Download PNG
+                  <Download className="w-3.5 h-3.5" /> Download Vector SVG
                 </a>
                 <a
                   href="/downloads/Hoodee_Wall_Fixing_Details.dwg"
