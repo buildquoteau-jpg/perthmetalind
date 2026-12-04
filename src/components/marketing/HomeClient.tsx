@@ -1,6 +1,6 @@
 ﻿'use client'
 
-import React, { useEffect, useRef, useState } from 'react'
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import {
   ArrowDown,
@@ -99,13 +99,13 @@ const BUILTIN_PICKER_MEDIA = [
 
 const DEFAULT_SECTION_ORDER = [
   'hero',
+  'projects',
   'pillars',
   'estimator-video',
   'engineering',
   'production-time',
   'tools',
   'specifiers',
-  'projects',
   'finishes',
   'service-areas',
   'founder',
@@ -114,17 +114,18 @@ const DEFAULT_SECTION_ORDER = [
 
 const SECTION_LABELS: Record<string, string> = {
   hero: '01 · Hero Banner',
-  pillars: '02 · Why Hoodee (5 Pillars)',
-  'estimator-video': '03 · 3D Estimator Video Walkthrough',
-  engineering: '04 · Interlocking Connection Details',
-  'production-time': '05 · Estimated Production Time',
-  tools: '06 · 3D Quoting & Sun Tools',
-  specifiers: '07 · CAD Drawings & Wall Fixings',
-  projects: '08 · Real Installations Gallery',
+  projects: '02 · Real Installations Gallery',
+  pillars: '03 · Why Hoodee (5 Pillars)',
+  'estimator-video': '04 · 3D Estimator Video Walkthrough',
+  engineering: '05 · Interlocking Connection Details',
+  'production-time': '06 · Estimated Production Time',
+  tools: '07 · 3D Quoting & Sun Tools',
+  specifiers: '08 · CAD Drawings & Wall Fixings',
   finishes: '09 · Architectural Finishes',
   'service-areas': '10 · Perth WA & Australia-Wide Delivery',
   founder: '11 · Meet David Borg (Founder)',
   cta: '12 · Final Conversion Banner',
+  'hero-spec-strip': 'Hero Bottom Spec Strip',
 }
 
 const DEMO_CHAPTERS = [
@@ -448,6 +449,121 @@ interface VaultImageOption {
   url: string
 }
 
+interface CustomBlock {
+  id: string
+  sectionId: string
+  position: 'top' | 'bottom'
+  type: 'text' | 'photo'
+  heading?: string
+  body?: string
+  imageUrl?: string
+  caption?: string
+}
+
+interface EditModeContextValue {
+  editMode: boolean
+  getText: (key: string, fallback: string) => string
+  startEditText: (key: string, fallback: string, multiline?: boolean) => void
+  openImagePicker: (key: string, label: string, currentUrl: string) => void
+}
+
+const EditModeContext = createContext<EditModeContextValue | null>(null)
+
+function EditableText({
+  id,
+  fallback,
+  multiline = false,
+  className = '',
+  as = 'span',
+}: {
+  id: string
+  fallback: string
+  multiline?: boolean
+  className?: string
+  as?: 'span' | 'div' | 'p' | 'h1' | 'h2' | 'h3'
+}) {
+  const ctx = useContext(EditModeContext)
+  const editMode = ctx?.editMode ?? false
+  const val = ctx ? ctx.getText(id, fallback) : fallback
+  const isEmpty = val.trim() === ''
+
+  if (!editMode && isEmpty) {
+    return null
+  }
+
+  if (editMode && isEmpty) {
+    return (
+      <span
+        title="Text removed — click to restore or type new copy"
+        onClick={(e: React.MouseEvent) => {
+          e.preventDefault()
+          e.stopPropagation()
+          ctx?.startEditText(id, fallback, multiline)
+        }}
+        className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider bg-zinc-900/85 text-[#e69a74] border border-dashed border-[#e69a74]/60 hover:bg-[#b8643c]/25 cursor-pointer rounded-sm align-middle"
+      >
+        + Hidden text (click to restore)
+      </span>
+    )
+  }
+
+  const Tag = as
+  const editClasses = editMode
+    ? 'cursor-pointer outline outline-1 outline-dashed outline-[#e69a74]/60 hover:outline-2 hover:outline-[#e69a74] hover:bg-[#b8643c]/15 rounded-sm transition px-0.5 -mx-0.5'
+    : ''
+
+  return (
+    <Tag
+      className={`${className} ${editClasses}`}
+      title={editMode ? 'Click to edit or remove text' : undefined}
+      onClick={
+        editMode
+          ? (e: React.MouseEvent) => {
+              e.preventDefault()
+              e.stopPropagation()
+              ctx?.startEditText(id, fallback, multiline)
+            }
+          : undefined
+      }
+    >
+      {val}
+    </Tag>
+  )
+}
+
+function EditableImageOverlay({
+  id,
+  label,
+  currentUrl,
+  position = 'top-left',
+}: {
+  id: string
+  label: string
+  currentUrl: string
+  position?: 'top-left' | 'center'
+}) {
+  const ctx = useContext(EditModeContext)
+  if (!ctx?.editMode) return null
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.preventDefault()
+        e.stopPropagation()
+        ctx.openImagePicker(id, label, currentUrl)
+      }}
+      className={`z-30 inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold bg-[#b8643c] text-white border border-white/40 shadow-xl hover:bg-[#9f512c] transition ${
+        position === 'center'
+          ? 'absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2'
+          : 'absolute top-3 left-3'
+      }`}
+    >
+      <ImageIcon className="w-3.5 h-3.5" />
+      Swap / Upload Photo
+    </button>
+  )
+}
+
 export default function HomeClient() {
   const [activeFinish, setActiveFinish] = useState(FINISHES[0])
   const [showPamphlet, setShowPamphlet] = useState(false)
@@ -472,8 +588,9 @@ export default function HomeClient() {
   const [saving, setSaving] = useState(false)
   const [saveToast, setSaveToast] = useState<string | null>(null)
 
-  // Inline text editor modal / active key
+  // Stable modal text editor state
   const [editingTextKey, setEditingTextKey] = useState<string | null>(null)
+  const [editingTextFallback, setEditingTextFallback] = useState('')
   const [editingTextDraft, setEditingTextDraft] = useState('')
   const [editingTextMultiline, setEditingTextMultiline] = useState(false)
 
@@ -576,6 +693,7 @@ export default function HomeClient() {
 
   function startEditText(key: string, fallback: string, multiline = false) {
     setEditingTextKey(key)
+    setEditingTextFallback(fallback)
     setEditingTextDraft(getText(key, fallback))
     setEditingTextMultiline(multiline)
   }
@@ -587,6 +705,41 @@ export default function HomeClient() {
     setEditingTextKey(null)
   }
 
+  function removeEditText() {
+    if (!editingTextKey) return
+    setTexts((prev) => ({ ...prev, [editingTextKey]: '' }))
+    setDirty(true)
+    setEditingTextKey(null)
+  }
+
+  // Custom added Text Box / Photo block modal state
+  const [customBlockModal, setCustomBlockModal] = useState<{
+    mode: 'new' | 'edit'
+    blockId?: string
+    sectionId: string
+    position: 'top' | 'bottom'
+    type: 'text' | 'photo'
+    heading: string
+    body: string
+    caption: string
+  } | null>(null)
+
+  const customBlocks: CustomBlock[] = (() => {
+    try {
+      const raw = texts['__customBlocks']
+      if (!raw) return []
+      const parsed = JSON.parse(raw)
+      return Array.isArray(parsed) ? parsed : []
+    } catch {
+      return []
+    }
+  })()
+
+  function saveCustomBlocks(next: CustomBlock[]) {
+    setTexts((prev) => ({ ...prev, __customBlocks: JSON.stringify(next) }))
+    setDirty(true)
+  }
+
   function openImagePicker(key: string, label: string, currentUrl: string) {
     setPickingImageKey(key)
     setPickingImageLabel(label)
@@ -595,9 +748,74 @@ export default function HomeClient() {
 
   function applyPickedImage(url: string) {
     if (!pickingImageKey || !url.trim()) return
-    setImages((prev) => ({ ...prev, [pickingImageKey]: url.trim() }))
+    const cleanUrl = url.trim()
+    if (pickingImageKey.startsWith('__addPhoto:')) {
+      const sectionId = pickingImageKey.slice('__addPhoto:'.length)
+      const nextBlock: CustomBlock = {
+        id: `blk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        sectionId,
+        position: 'bottom',
+        type: 'photo',
+        imageUrl: cleanUrl,
+        caption: '',
+      }
+      saveCustomBlocks([...customBlocks, nextBlock])
+      setPickingImageKey(null)
+      return
+    }
+    if (pickingImageKey.startsWith('__swapBlockPhoto:')) {
+      const blockId = pickingImageKey.slice('__swapBlockPhoto:'.length)
+      saveCustomBlocks(
+        customBlocks.map((b) => (b.id === blockId ? { ...b, imageUrl: cleanUrl } : b))
+      )
+      setPickingImageKey(null)
+      return
+    }
+    setImages((prev) => ({ ...prev, [pickingImageKey]: cleanUrl }))
     setDirty(true)
     setPickingImageKey(null)
+  }
+
+  function commitCustomBlockModal() {
+    if (!customBlockModal) return
+    if (customBlockModal.mode === 'new') {
+      const nextBlock: CustomBlock = {
+        id: `blk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        sectionId: customBlockModal.sectionId,
+        position: customBlockModal.position,
+        type: 'text',
+        heading: customBlockModal.heading.trim(),
+        body: customBlockModal.body.trim(),
+      }
+      saveCustomBlocks([...customBlocks, nextBlock])
+    } else if (customBlockModal.blockId) {
+      saveCustomBlocks(
+        customBlocks.map((b) =>
+          b.id === customBlockModal.blockId
+            ? {
+                ...b,
+                position: customBlockModal.position,
+                heading: customBlockModal.heading.trim(),
+                body: customBlockModal.body.trim(),
+                caption: customBlockModal.caption.trim(),
+              }
+            : b
+        )
+      )
+    }
+    setCustomBlockModal(null)
+  }
+
+  function deleteCustomBlock(blockId: string) {
+    saveCustomBlocks(customBlocks.filter((b) => b.id !== blockId))
+  }
+
+  function toggleCustomBlockPosition(blockId: string) {
+    saveCustomBlocks(
+      customBlocks.map((b) =>
+        b.id === blockId ? { ...b, position: b.position === 'top' ? 'bottom' : 'top' } : b
+      )
+    )
   }
 
   async function handleDirectPhotoUpload(e: React.ChangeEvent<HTMLInputElement>) {
@@ -650,11 +868,18 @@ export default function HomeClient() {
   async function saveEditsToServer() {
     setSaving(true)
     try {
+      const textsToSave = editingTextKey
+        ? { ...texts, [editingTextKey]: editingTextDraft }
+        : texts
+      if (editingTextKey) {
+        setTexts(textsToSave)
+        setEditingTextKey(null)
+      }
       const res = await fetch('/api/cms', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          texts,
+          texts: textsToSave,
           images,
           sectionOrder,
           hiddenSections,
@@ -664,7 +889,7 @@ export default function HomeClient() {
       })
       if (!res.ok) throw new Error('Save failed')
       setDirty(false)
-      setSaveToast('Saved live to hoodee-dev-hub! Everyone sees your updates now.')
+      setSaveToast('Saved live! Everyone sees your updates now.')
       setTimeout(() => setSaveToast(null), 4500)
     } catch {
       alert('Failed to save changes. Please check connection and try again.')
@@ -695,131 +920,137 @@ export default function HomeClient() {
     }
   }
 
-  // Inline editable text helper
-  function EditableText({
-    id,
-    fallback,
-    multiline = false,
-    className = '',
-    as = 'span',
-  }: {
-    id: string
-    fallback: string
-    multiline?: boolean
-    className?: string
-    as?: 'span' | 'div' | 'p' | 'h1' | 'h2' | 'h3'
-  }) {
-    const val = getText(id, fallback)
-    const isEditing = editMode && editingTextKey === id
-
-    if (isEditing) {
-      return (
-        <span
-          className="inline-flex flex-col gap-1.5 w-full max-w-full my-1 z-30 relative"
-          onClick={(e) => e.stopPropagation()}
-        >
-          {multiline ? (
-            <textarea
-              autoFocus
-              rows={3}
-              value={editingTextDraft}
-              onChange={(e) => setEditingTextDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') setEditingTextKey(null)
-              }}
-              className="w-full px-3 py-2 text-sm font-sans font-normal tracking-normal normal-case bg-[#141821] text-white border-2 border-[#e69a74] rounded shadow-xl focus:outline-none"
-            />
-          ) : (
-            <input
-              autoFocus
-              type="text"
-              value={editingTextDraft}
-              onChange={(e) => setEditingTextDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') commitEditText()
-                if (e.key === 'Escape') setEditingTextKey(null)
-              }}
-              className="w-full px-3 py-1.5 text-sm font-sans font-normal tracking-normal normal-case bg-[#141821] text-white border-2 border-[#e69a74] rounded shadow-xl focus:outline-none"
-            />
-          )}
-          <span className="inline-flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={commitEditText}
-              className="px-2.5 py-1 text-[11px] font-sans font-semibold normal-case tracking-normal bg-[#b8643c] text-white rounded hover:bg-[#a35530]"
-            >
-              Apply Text
-            </button>
-            <button
-              type="button"
-              onClick={() => setEditingTextKey(null)}
-              className="px-2 py-1 text-[11px] font-sans normal-case tracking-normal bg-zinc-800 text-zinc-200 rounded hover:bg-zinc-700"
-            >
-              Cancel
-            </button>
-          </span>
-        </span>
-      )
-    }
-
-    const Tag = as
-    const editClasses = editMode
-      ? 'cursor-pointer outline outline-1 outline-dashed outline-[#e69a74]/60 hover:outline-2 hover:outline-[#e69a74] hover:bg-[#b8643c]/15 rounded-sm transition px-0.5 -mx-0.5'
-      : ''
-
+  function renderCustomBlocksFor(sectionId: string, position: 'top' | 'bottom') {
+    const list = customBlocks.filter(
+      (b) => b.sectionId === sectionId && b.position === position
+    )
+    if (list.length === 0) return null
     return (
-      <Tag
-        className={`${className} ${editClasses}`}
-        title={editMode ? 'Click to edit text' : undefined}
-        onClick={
-          editMode
-            ? (e: React.MouseEvent) => {
-                e.preventDefault()
-                e.stopPropagation()
-                startEditText(id, fallback, multiline)
-              }
-            : undefined
-        }
-      >
-        {val}
-      </Tag>
+      <div className="bg-[#0e1014] border-y border-white/10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+          {list.map((blk) => (
+            <div
+              key={blk.id}
+              className={`relative border ${
+                editMode ? 'border-dashed border-[#e69a74]/60 p-4 bg-[#14171e]' : 'border-white/10 p-6 bg-[#14161a]'
+              } space-y-3`}
+            >
+              {editMode && (
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/10 text-[10px] font-mono uppercase tracking-wider text-[#f2c3aa]">
+                  <span>
+                    Custom {blk.type === 'photo' ? 'Photo' : 'Text Box'} ({blk.position})
+                  </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {blk.type === 'photo' ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openImagePicker(
+                              `__swapBlockPhoto:${blk.id}`,
+                              'Swap Custom Photo',
+                              blk.imageUrl || ''
+                            )
+                          }
+                          className="px-2 py-0.5 bg-[#b8643c] text-white hover:bg-[#9f512c] rounded"
+                        >
+                          Swap Photo
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCustomBlockModal({
+                              mode: 'edit',
+                              blockId: blk.id,
+                              sectionId: blk.sectionId,
+                              position: blk.position,
+                              type: 'photo',
+                              heading: blk.heading || '',
+                              body: blk.body || '',
+                              caption: blk.caption || '',
+                            })
+                          }
+                          className="px-2 py-0.5 border border-white/25 text-white hover:bg-white/10 rounded"
+                        >
+                          Edit Caption
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCustomBlockModal({
+                            mode: 'edit',
+                            blockId: blk.id,
+                            sectionId: blk.sectionId,
+                            position: blk.position,
+                            type: 'text',
+                            heading: blk.heading || '',
+                            body: blk.body || '',
+                            caption: blk.caption || '',
+                          })
+                        }
+                        className="px-2 py-0.5 bg-[#b8643c] text-white hover:bg-[#9f512c] rounded"
+                      >
+                        Edit Text
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => toggleCustomBlockPosition(blk.id)}
+                      className="px-2 py-0.5 border border-white/20 text-zinc-200 hover:bg-white/10 rounded"
+                    >
+                      Move to {blk.position === 'top' ? 'Bottom' : 'Top'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteCustomBlock(blk.id)}
+                      className="px-2 py-0.5 border border-red-400/50 bg-red-950/50 text-red-200 hover:bg-red-500/25 rounded"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {blk.type === 'photo' && blk.imageUrl ? (
+                <figure className="space-y-2.5">
+                  <div className="overflow-hidden border border-white/10 bg-black">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={blk.imageUrl}
+                      alt={blk.caption || 'Hoodee custom photo'}
+                      className="w-full max-h-[540px] object-contain mx-auto"
+                    />
+                  </div>
+                  {blk.caption && (
+                    <figcaption className="text-xs text-zinc-300 text-center">
+                      {blk.caption}
+                    </figcaption>
+                  )}
+                </figure>
+              ) : (
+                <div className="space-y-2 max-w-3xl">
+                  {blk.heading && (
+                    <h3 className="text-xl sm:text-2xl font-semibold text-white">
+                      {blk.heading}
+                    </h3>
+                  )}
+                  {blk.body && (
+                    <p className="text-sm text-zinc-300 leading-relaxed whitespace-pre-line">
+                      {blk.body}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
     )
   }
 
-  // Click-to-swap editable photo/CAD helper
-  function EditableImageOverlay({
-    id,
-    label,
-    currentUrl,
-    position = 'top-left',
-  }: {
-    id: string
-    label: string
-    currentUrl: string
-    position?: 'top-left' | 'center'
-  }) {
-    if (!editMode) return null
-    return (
-      <button
-        type="button"
-        onClick={(e) => {
-          e.preventDefault()
-          e.stopPropagation()
-          openImagePicker(id, label, currentUrl)
-        }}
-        className={`z-30 inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold bg-[#b8643c] text-white border border-white/40 shadow-xl hover:bg-[#9f512c] transition ${
-          position === 'center'
-            ? 'absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2'
-            : 'absolute top-3 left-3'
-        }`}
-      >
-        <ImageIcon className="w-3.5 h-3.5" />
-        Swap / Upload Photo
-      </button>
-    )
-  }
-
-  // Section wrapper with Edit Mode reorder & hide controls
+  // Section wrapper with Edit Mode reorder, hide, + Add Text Box & + Add Photo controls
   function renderSectionWrapper(sectionId: string, content: React.ReactNode) {
     if (hiddenSections.includes(sectionId)) return null
     const visibleIdx = sectionOrder.indexOf(sectionId)
@@ -830,7 +1061,39 @@ export default function HomeClient() {
             <span className="font-mono font-semibold text-[#f2c3aa] uppercase tracking-wider">
               Section · {SECTION_LABELS[sectionId] || sectionId}
             </span>
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() =>
+                  setCustomBlockModal({
+                    mode: 'new',
+                    sectionId,
+                    position: 'bottom',
+                    type: 'text',
+                    heading: '',
+                    body: '',
+                    caption: '',
+                  })
+                }
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-[#b8643c] text-white font-semibold hover:bg-[#9f512c] transition rounded-xs"
+                title="Add a new text box in this section"
+              >
+                + Text Box
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  openImagePicker(
+                    `__addPhoto:${sectionId}`,
+                    `Add Photo to ${SECTION_LABELS[sectionId] || sectionId}`,
+                    ''
+                  )
+                }
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-sky-700 text-white font-semibold hover:bg-sky-600 transition rounded-xs"
+                title="Add a new photo in this section"
+              >
+                <ImageIcon className="w-3 h-3" /> + Add Photo
+              </button>
               <button
                 type="button"
                 disabled={visibleIdx <= 0}
@@ -860,7 +1123,9 @@ export default function HomeClient() {
             </div>
           </div>
         )}
+        {renderCustomBlocksFor(sectionId, 'top')}
         {content}
+        {renderCustomBlocksFor(sectionId, 'bottom')}
       </div>
     )
   }
@@ -889,33 +1154,45 @@ export default function HomeClient() {
             <div className="space-y-4">
               <div className="flex flex-wrap items-center gap-4">
                 <HoodeeBrandLogo className="h-14 sm:h-16" />
-                <div className="border-l-2 border-[#d68c67] pl-4 space-y-0.5">
-                  <EditableText
-                    id="hero.originTitle"
-                    fallback="LOCALLY MADE IN PERTH · PERTH METAL INDUSTRIES"
-                    as="div"
-                    className="text-sm sm:text-lg font-extrabold uppercase tracking-[0.18em] text-white leading-tight"
-                  />
-                  <EditableText
-                    id="hero.originSub"
-                    fallback="BELMONT, WESTERN AUSTRALIA · ARCHITECTS' CHOICE"
-                    as="div"
-                    className="text-xs sm:text-sm font-bold uppercase tracking-[0.22em] text-[#f2c3aa]"
-                  />
-                </div>
+                {(editMode ||
+                  getText('hero.originTitle', 'LOCALLY MADE IN PERTH · PERTH METAL INDUSTRIES').trim() ||
+                  getText('hero.originSub', "BELMONT, WESTERN AUSTRALIA · ARCHITECTS' CHOICE").trim()) && (
+                  <div className="border-l-2 border-[#d68c67] pl-4 space-y-0.5">
+                    <EditableText
+                      id="hero.originTitle"
+                      fallback="LOCALLY MADE IN PERTH · PERTH METAL INDUSTRIES"
+                      as="div"
+                      className="text-sm sm:text-lg font-extrabold uppercase tracking-[0.18em] text-white leading-tight"
+                    />
+                    <EditableText
+                      id="hero.originSub"
+                      fallback="BELMONT, WESTERN AUSTRALIA · ARCHITECTS' CHOICE"
+                      as="div"
+                      className="text-xs sm:text-sm font-bold uppercase tracking-[0.22em] text-[#f2c3aa]"
+                    />
+                  </div>
+                )}
               </div>
 
-              <div className="inline-flex flex-wrap items-center gap-2 text-xs uppercase tracking-[0.16em] font-semibold text-[#f2c3aa] bg-[#b8643c]/25 border border-[#d68c67]/50 px-3.5 py-1.5">
-                <EditableText
-                  id="hero.badge"
-                  fallback="Best Pricing in Australia · Locally Made · High-End Design · Premium Colour Range · Architects' Choice"
-                />
-              </div>
+              {(editMode ||
+                getText(
+                  'hero.badge',
+                  "Best Pricing in Australia · Locally Made · High-End Design · Premium Colour Range · Architects' Choice"
+                ).trim()) && (
+                <div className="inline-flex flex-wrap items-center gap-2 text-xs uppercase tracking-[0.16em] font-semibold text-[#f2c3aa] bg-[#b8643c]/25 border border-[#d68c67]/50 px-3.5 py-1.5">
+                  <EditableText
+                    id="hero.badge"
+                    fallback="Best Pricing in Australia · Locally Made · High-End Design · Premium Colour Range · Architects' Choice"
+                  />
+                </div>
+              )}
             </div>
 
             <h1 className="text-4xl sm:text-6xl font-light tracking-[-0.02em] leading-[1.06] text-white">
               <EditableText id="hero.h1Line1" fallback="Architectural lines." />
-              <br />
+              {(editMode ||
+                (getText('hero.h1Line1', 'Architectural lines.').trim() &&
+                  getText('hero.h1Line2', 'Folded to the millimetre.').trim())) && <br />}
               <EditableText
                 id="hero.h1Line2"
                 fallback="Folded to the millimetre."
@@ -951,54 +1228,108 @@ export default function HomeClient() {
             </div>
           </div>
 
-          {/* Engineering Spec Strip */}
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 pt-8 border-t border-white/15 text-[11px]">
-            <div>
-              <div className="text-zinc-500 uppercase tracking-[0.18em]">Aluminium Plate</div>
-              <EditableText
-                id="hero.spec1"
-                fallback="3mm (N2) · 5mm (N3) · 6mm Blade"
-                as="div"
-                className="text-zinc-100 font-medium mt-1"
-              />
+          {/* Engineering Spec Strip (Editable & One-Click Hideable in Edit Mode!) */}
+          {hiddenSections.includes('hero-spec-strip') ? (
+            editMode && (
+              <div className="pt-4 border-t border-dashed border-[#e69a74]/40 flex items-center justify-between text-[11px] text-[#f2c3aa]">
+                <span>Hero Bottom Spec Strip is hidden on live site.</span>
+                <button
+                  type="button"
+                  onClick={() => toggleHideSection('hero-spec-strip')}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white border border-white/20 rounded"
+                >
+                  <Eye className="w-3 h-3" /> Restore Spec Strip
+                </button>
+              </div>
+            )
+          ) : (
+            <div className="pt-8 border-t border-white/15 space-y-3">
+              {editMode && (
+                <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-[#f2c3aa]">
+                  <span>Hero Bottom Spec Strip</span>
+                  <button
+                    type="button"
+                    onClick={() => toggleHideSection('hero-spec-strip')}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 border border-red-400/50 text-red-200 bg-red-950/40 hover:bg-red-500/25 transition rounded"
+                  >
+                    <EyeOff className="w-3 h-3" /> Hide Spec Strip
+                  </button>
+                </div>
+              )}
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 text-[11px]">
+                <div>
+                  <EditableText
+                    id="hero.spec1Label"
+                    fallback="Aluminium Plate"
+                    as="div"
+                    className="text-zinc-500 uppercase tracking-[0.18em]"
+                  />
+                  <EditableText
+                    id="hero.spec1"
+                    fallback="3mm (N2) · 5mm (N3) · 6mm Blade"
+                    as="div"
+                    className="text-zinc-100 font-medium mt-1"
+                  />
+                </div>
+                <div>
+                  <EditableText
+                    id="hero.spec2Label"
+                    fallback="Engineering"
+                    as="div"
+                    className="text-zinc-500 uppercase tracking-[0.18em]"
+                  />
+                  <EditableText
+                    id="hero.spec2"
+                    fallback="1° Top Fall · Interlocking Kit"
+                    as="div"
+                    className="text-zinc-100 font-medium mt-1"
+                  />
+                </div>
+                <div>
+                  <EditableText
+                    id="hero.spec3Label"
+                    fallback="Front & Rear"
+                    as="div"
+                    className="text-zinc-500 uppercase tracking-[0.18em]"
+                  />
+                  <EditableText
+                    id="hero.spec3"
+                    fallback="40mm Fold or 6mm Blade · 75mm Flange"
+                    as="div"
+                    className="text-zinc-100 font-medium mt-1"
+                  />
+                </div>
+                <div>
+                  <EditableText
+                    id="hero.spec4Label"
+                    fallback="Lead Time"
+                    as="div"
+                    className="text-zinc-500 uppercase tracking-[0.18em]"
+                  />
+                  <EditableText
+                    id="hero.spec4"
+                    fallback="2–3d Drawings · 2w Fab · 1–2w Coat"
+                    as="div"
+                    className="text-zinc-100 font-medium mt-1"
+                  />
+                </div>
+                <div className="col-span-2 sm:col-span-1">
+                  <EditableText
+                    id="hero.spec5Label"
+                    fallback="Service & Postage"
+                    as="div"
+                    className="text-zinc-500 uppercase tracking-[0.18em]"
+                  />
+                  <EditableText
+                    id="hero.spec5"
+                    fallback="All Perth WA · Flat-Pack Australia-Wide"
+                    as="div"
+                    className="text-zinc-100 font-medium mt-1"
+                  />
+                </div>
+              </div>
             </div>
-            <div>
-              <div className="text-zinc-500 uppercase tracking-[0.18em]">Engineering</div>
-              <EditableText
-                id="hero.spec2"
-                fallback="1° Top Fall · Interlocking Kit"
-                as="div"
-                className="text-zinc-100 font-medium mt-1"
-              />
-            </div>
-            <div>
-              <div className="text-zinc-500 uppercase tracking-[0.18em]">Front &amp; Rear</div>
-              <EditableText
-                id="hero.spec3"
-                fallback="40mm Fold or 6mm Blade · 75mm Flange"
-                as="div"
-                className="text-zinc-100 font-medium mt-1"
-              />
-            </div>
-            <div>
-              <div className="text-zinc-500 uppercase tracking-[0.18em]">Lead Time</div>
-              <EditableText
-                id="hero.spec4"
-                fallback="2–3d Drawings · 2w Fab · 1–2w Coat"
-                as="div"
-                className="text-zinc-100 font-medium mt-1"
-              />
-            </div>
-            <div className="col-span-2 sm:col-span-1">
-              <div className="text-zinc-500 uppercase tracking-[0.18em]">Service &amp; Postage</div>
-              <EditableText
-                id="hero.spec5"
-                fallback="All Perth WA · Flat-Pack Australia-Wide"
-                as="div"
-                className="text-zinc-100 font-medium mt-1"
-              />
-            </div>
-          </div>
+          )}
         </div>
       </section>
     ),
@@ -2420,7 +2751,15 @@ export default function HomeClient() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0b0c0e] text-[#f3f3f1] selection:bg-[#b8643c] selection:text-white">
+    <EditModeContext.Provider
+      value={{
+        editMode,
+        getText,
+        startEditText,
+        openImagePicker,
+      }}
+    >
+      <div className="min-h-screen bg-[#0b0c0e] text-[#f3f3f1] selection:bg-[#b8643c] selection:text-white">
       {/* ============================================================
           CONCEPT TEASER & LIVE CLICK-TO-EDIT RIBBON
       ============================================================ */}
@@ -2540,7 +2879,7 @@ export default function HomeClient() {
             <a href="#engineering" className="hover:text-white transition">Connections</a>
             <a href="#production-time" className="hover:text-white transition">Lead Times</a>
             <a href="#specifiers" className="hover:text-white transition">CAD &amp; Fixings</a>
-            <a href="#projects" className="hover:text-white transition">Gallery ({GALLERY_PHOTOS.length})</a>
+            <a href="#projects" className="hover:text-white transition">Gallery</a>
             <a href="#service-areas" className="hover:text-white transition">Service Areas</a>
           </nav>
 
@@ -2582,7 +2921,7 @@ export default function HomeClient() {
               { href: '#production-time', label: 'Production Lead Times' },
               { href: '#tools', label: '3D & Sun Tools' },
               { href: '#specifiers', label: 'CAD & Wall Fixings' },
-              { href: '#projects', label: `Gallery (${GALLERY_PHOTOS.length})` },
+              { href: '#projects', label: 'Gallery' },
               { href: '#service-areas', label: 'Service Areas (WA & Aus)' },
               { href: '#founder', label: 'Meet David Borg' },
             ].map((item) => (
@@ -2627,6 +2966,212 @@ export default function HomeClient() {
           </div>
         </div>
       </footer>
+
+      {/* ============================================================
+          ADD / EDIT CUSTOM TEXT BOX OR PHOTO CAPTION MODAL
+      ============================================================ */}
+      {customBlockModal && (
+        <div
+          onClick={() => setCustomBlockModal(null)}
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="max-w-xl w-full bg-[#141821] border border-white/20 p-5 space-y-4 shadow-2xl text-white"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <div className="text-[10px] font-mono uppercase tracking-wider text-[#e69a74]">
+                  {customBlockModal.mode === 'new' ? 'Add New Text Box' : 'Edit Custom Block'}
+                </div>
+                <div className="text-xs text-zinc-400 mt-0.5">
+                  Section: {SECTION_LABELS[customBlockModal.sectionId] || customBlockModal.sectionId}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCustomBlockModal(null)}
+                className="p-1 text-zinc-400 hover:text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2 text-xs">
+              <span className="text-zinc-400">Placement:</span>
+              {(['top', 'bottom'] as const).map((pos) => (
+                <button
+                  key={pos}
+                  type="button"
+                  onClick={() => setCustomBlockModal({ ...customBlockModal, position: pos })}
+                  className={`px-3 py-1 rounded border text-xs capitalize ${
+                    customBlockModal.position === pos
+                      ? 'bg-[#b8643c] border-[#e69a74] text-white font-semibold'
+                      : 'border-white/20 text-zinc-300 hover:bg-white/10'
+                  }`}
+                >
+                  {pos === 'top' ? 'Top of Section' : 'Bottom of Section'}
+                </button>
+              ))}
+            </div>
+
+            {customBlockModal.type === 'photo' ? (
+              <div className="space-y-1.5">
+                <label className="block text-xs text-zinc-300">Photo Caption (optional)</label>
+                <input
+                  autoFocus
+                  type="text"
+                  value={customBlockModal.caption}
+                  onChange={(e) =>
+                    setCustomBlockModal({ ...customBlockModal, caption: e.target.value })
+                  }
+                  placeholder="e.g. Custom Monument 5mm Box Hood installed in City Beach WA"
+                  className="w-full px-3.5 py-2 text-sm bg-[#0b0d12] border border-[#e69a74] text-white focus:outline-none rounded"
+                />
+              </div>
+            ) : (
+              <>
+                <div className="space-y-1.5">
+                  <label className="block text-xs text-zinc-300">Heading (optional)</label>
+                  <input
+                    autoFocus
+                    type="text"
+                    value={customBlockModal.heading}
+                    onChange={(e) =>
+                      setCustomBlockModal({ ...customBlockModal, heading: e.target.value })
+                    }
+                    placeholder="Enter heading..."
+                    className="w-full px-3.5 py-2 text-sm bg-[#0b0d12] border border-white/25 focus:border-[#e69a74] text-white focus:outline-none rounded"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block text-xs text-zinc-300">Body Text</label>
+                  <textarea
+                    rows={5}
+                    value={customBlockModal.body}
+                    onChange={(e) =>
+                      setCustomBlockModal({ ...customBlockModal, body: e.target.value })
+                    }
+                    placeholder="Type your paragraph text here..."
+                    className="w-full px-3.5 py-2.5 text-sm bg-[#0b0d12] border border-[#e69a74] text-white focus:outline-none leading-relaxed rounded"
+                  />
+                </div>
+              </>
+            )}
+
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setCustomBlockModal(null)}
+                className="px-3.5 py-1.5 text-xs border border-white/20 text-zinc-300 hover:bg-white/10 rounded"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={commitCustomBlockModal}
+                className="px-4 py-1.5 text-xs font-semibold bg-[#b8643c] text-white hover:bg-[#9f512c] rounded"
+              >
+                {customBlockModal.mode === 'new' ? 'Insert Block' : 'Save Block'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================
+          LIVE WEBSITE TEXT EDITOR MODAL (ZERO-GLITCH EDIT MODE)
+      ============================================================ */}
+      {editingTextKey && (
+        <div
+          onClick={() => setEditingTextKey(null)}
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="max-w-xl w-full bg-[#141821] border border-white/20 p-5 space-y-4 shadow-2xl text-white"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <div className="text-[10px] font-mono uppercase tracking-wider text-[#e69a74]">
+                  Live Website Text Editor
+                </div>
+                <div className="text-xs text-zinc-400 font-mono mt-0.5">{editingTextKey}</div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingTextKey(null)}
+                className="p-1 text-zinc-400 hover:text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {editingTextMultiline ? (
+              <textarea
+                autoFocus
+                rows={5}
+                value={editingTextDraft}
+                onChange={(e) => setEditingTextDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') commitEditText()
+                  if (e.key === 'Escape') setEditingTextKey(null)
+                }}
+                placeholder="Type your text here — or click 'Remove / Hide Text' below to remove it completely."
+                className="w-full px-3.5 py-2.5 text-sm font-sans bg-[#0b0d12] border border-[#e69a74] text-white focus:outline-none leading-relaxed rounded"
+              />
+            ) : (
+              <input
+                autoFocus
+                type="text"
+                value={editingTextDraft}
+                onChange={(e) => setEditingTextDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') commitEditText()
+                  if (e.key === 'Escape') setEditingTextKey(null)
+                }}
+                placeholder="Type your text here — or click 'Remove / Hide Text' below to remove it completely."
+                className="w-full px-3.5 py-2.5 text-sm font-sans bg-[#0b0d12] border border-[#e69a74] text-white focus:outline-none rounded"
+              />
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={removeEditText}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold border border-red-400/50 bg-red-950/50 text-red-200 hover:bg-red-500/25 rounded transition"
+                >
+                  <EyeOff className="w-3.5 h-3.5" /> Remove / Hide Text
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditingTextDraft(editingTextFallback)}
+                  className="text-[11px] text-zinc-400 hover:text-white underline px-1"
+                >
+                  Reset to default
+                </button>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingTextKey(null)}
+                  className="px-3.5 py-1.5 text-xs border border-white/20 text-zinc-300 hover:bg-white/10 rounded"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={commitEditText}
+                  className="px-4 py-1.5 text-xs font-semibold bg-[#b8643c] text-white hover:bg-[#9f512c] rounded"
+                >
+                  Apply Text
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ============================================================
           IMAGE SWAP / UPLOAD MODAL (EDIT MODE)
@@ -2959,7 +3504,8 @@ export default function HomeClient() {
           </div>
         </div>
       )}
-    </div>
+      </div>
+    </EditModeContext.Provider>
   )
 }
 

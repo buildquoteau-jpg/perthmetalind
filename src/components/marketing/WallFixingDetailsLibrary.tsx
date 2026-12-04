@@ -161,12 +161,31 @@ export default function WallFixingDetailsLibrary({
     label = 'Fixing Library Text'
   ) {
     const val = resolveText(key, fallback)
+    const isEmpty = val.trim() === ''
+    if (!editMode && isEmpty) {
+      return null
+    }
     if (!editMode || !onSetText) {
       return <Tag className={className}>{val}</Tag>
     }
+    if (isEmpty) {
+      return (
+        <span
+          title="Text removed — click to restore or type new copy"
+          onClick={(e: React.MouseEvent) => {
+            e.preventDefault()
+            e.stopPropagation()
+            setTextEditor({ key, label, fallback, draft: val, multiline })
+          }}
+          className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono uppercase bg-zinc-100 text-[#9a4d2e] border border-dashed border-[#b8643c] cursor-pointer rounded-xs"
+        >
+          + Hidden text (restore)
+        </span>
+      )
+    }
     return (
       <Tag
-        title="Click to edit text"
+        title="Click to edit or remove text"
         onClick={(e: React.MouseEvent) => {
           e.preventDefault()
           e.stopPropagation()
@@ -479,25 +498,37 @@ export default function WallFixingDetailsLibrary({
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => setTextEditor({ ...textEditor, draft: textEditor.fallback })}
-                className="text-[11px] text-zinc-400 hover:text-white underline"
-              >
-                Reset to default copy
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (onSetText) onSetText(textEditor.key, '')
+                    setTextEditor(null)
+                  }}
+                  className="px-3 py-1.5 text-xs font-semibold border border-red-400/50 bg-red-950/50 text-red-200 hover:bg-red-500/25 rounded transition"
+                >
+                  Remove / Hide Text
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTextEditor({ ...textEditor, draft: textEditor.fallback })}
+                  className="text-[11px] text-zinc-400 hover:text-white underline"
+                >
+                  Reset to default
+                </button>
+              </div>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setTextEditor(null)}
-                  className="px-3.5 py-1.5 text-xs border border-white/20 text-zinc-300 hover:bg-white/10"
+                  className="px-3.5 py-1.5 text-xs border border-white/20 text-zinc-300 hover:bg-white/10 rounded"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={commitTextModal}
-                  className="px-4 py-1.5 text-xs font-semibold bg-[#b8643c] text-white hover:bg-[#9f512c]"
+                  className="px-4 py-1.5 text-xs font-semibold bg-[#b8643c] text-white hover:bg-[#9f512c] rounded"
                 >
                   Apply Change
                 </button>
