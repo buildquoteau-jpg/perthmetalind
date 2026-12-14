@@ -5,11 +5,11 @@ import './globals.css'
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://hoodee.com.au'),
   title: {
-    default: 'Hoodee | Architectural Aluminium Sun Hoods · Locally Made in Perth, WA',
+    default: 'Hoodee | Architectural Aluminium Sun Hoods · Made in Booragoon, WA',
     template: '%s | Hoodee Australia',
   },
   description:
-    'Best pricing in Australia on locally made, high-end architectural aluminium window hoods & sun shrouds. Precision-folded 3mm, 5mm & 6mm blade profiles with instant 3D quoting and flat-pack delivery across Perth WA & Australia-wide.',
+    'Best pricing in Australia on locally made architectural aluminium window hoods & sun shrouds. Made in Booragoon, Western Australia (19A Shields Crescent · 0493 717 553) with step-by-step 3D quoting and flat-pack Australia-wide delivery.',
   keywords: [
     'aluminium window hoods',
     'architectural sun hoods Australia',

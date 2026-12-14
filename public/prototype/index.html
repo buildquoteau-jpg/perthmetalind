@@ -73,7 +73,7 @@
             </span>
           </div>
           <p class="text-xs text-[var(--muted-foreground)]">
-            3mm (≤400mm · N2), 5mm (&gt;400mm · N3) or 6mm Blade-Edge (No Front Fold) · 1° Fall · 70mm Rear Flange · Perth Metal Industries
+            Made in Booragoon, WA (19A Shields Crescent) · 0493 717 553 · Click through the 5 stages on the right to build, quote &amp; buy online
           </p>
         </div>
       </div>
@@ -85,8 +85,8 @@
         <button onclick="openUploadModal()" class="text-xs px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] transition font-medium">
           Upload Plans
         </button>
-        <button onclick="openQuoteModal()" class="text-xs px-3.5 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition font-semibold">
-          Print / Send Quote (<span id="headerWindowCount">1</span>)
+        <button onclick="setWizardStep(5)" class="text-xs px-4 py-2 rounded-lg bg-[#b8643c] text-white hover:bg-[#9f512c] transition font-semibold shadow-sm">
+          Review &amp; Buy Now (<span id="headerWindowCount">1</span>)
         </button>
       </div>
     </header>
@@ -193,169 +193,169 @@
           </div>
         </div>
 
-        <!-- Engineering & Spec Notes Card (for Active Window) -->
-        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 shadow-sm">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
-              Active Window Engineering Auto-Check
-            </h2>
-            <span id="engMaterialLabel" class="text-xs font-mono font-semibold">3.0mm 5052 Marine Alu · N2 Wind Class*</span>
+        <!-- Compact Single-Line Spec Summary (Full CAD & Specs live on /engineering — zero duplication!) -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs shadow-sm">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="engMaterialLabel" class="font-mono font-semibold text-[var(--foreground)]">3.0mm 5052 Marine Alu · N2</span>
+            <span class="text-[var(--muted-foreground)]">·</span>
+            <span id="statPanels" class="font-mono text-[var(--muted-foreground)]">3 panels</span>
+            <span class="hidden" id="statGussets"></span>
+            <span class="hidden" id="statJoins"></span>
+            <span class="hidden" id="statFlange"></span>
+            <div id="engineeringBadges" class="hidden"></div>
           </div>
-          <div id="engineeringBadges" class="flex flex-wrap gap-2 text-xs"></div>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-[var(--border)] text-xs">
-            <div>
-              <div class="text-[var(--muted-foreground)]">Flat-Pattern Panels</div>
-              <div id="statPanels" class="font-mono font-semibold mt-0.5">3 panels</div>
-            </div>
-            <div>
-              <div class="text-[var(--muted-foreground)]">Bolt-In Gussets</div>
-              <div id="statGussets" class="font-mono font-semibold mt-0.5">2 @ 1200mm cts</div>
-            </div>
-            <div>
-              <div class="text-[var(--muted-foreground)]">Back-to-Back Joins</div>
-              <div id="statJoins" class="font-mono font-semibold mt-0.5">Single piece</div>
-            </div>
-            <div>
-              <div class="text-[var(--muted-foreground)]">Rear Fixing Flange</div>
-              <div id="statFlange" class="font-mono font-semibold mt-0.5">70mm Toe-Out</div>
-            </div>
-          </div>
-          <p class="text-[11px] text-[var(--muted-foreground)]">
-            * Indicative engineering guidance (3mm ≤400mm depth = N2; 5mm &gt;400mm depth = N3) — final certification subject to project engineer sign-off.
-          </p>
+          <a href="/engineering" target="_top" class="text-[#e69a74] hover:underline font-medium">
+            Wall Fixing CAD &amp; Specs →
+          </a>
         </div>
       </section>
 
-      <!-- RIGHT COLUMN: CLEAN 2-PART WORKFLOW (5 cols) -->
-      <aside class="lg:col-span-5 flex flex-col gap-4">
+      <!-- RIGHT COLUMN: 1-CLICK SIDEBAR STAGE WIZARD (5 cols) -->
+      <aside class="lg:col-span-5 grid grid-cols-12 gap-3 items-start">
 
-        <!-- =======================================================
-             PART 1: SHARED HOOD STYLE & FLANGE (COMPACT — COLOURS ON 3D SCREEN)
-        ======================================================= -->
-        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 shadow-sm">
-          <div class="flex items-center justify-between">
-            <div>
-              <div class="text-xs font-bold uppercase tracking-wider text-[var(--foreground)]">
-                Section 1 · Hood Style &amp; Rear Flange
-              </div>
-              <p class="text-[11px] text-[var(--muted-foreground)]">
-                Applies across all windows on your elevation. Pick colours on the left of the 3D screen.
-              </p>
-            </div>
-            <span id="profileSummaryLabel" class="text-xs font-mono font-semibold">U Hood</span>
+        <!-- LEFT STAGE RAIL (1-Click Through Every Stage!) -->
+        <nav aria-label="Build Quote Stages" class="col-span-12 sm:col-span-4 bg-[var(--card)] border border-[var(--border)] rounded-xl p-2 flex sm:flex-col gap-1.5 overflow-x-auto shadow-sm">
+          <div class="hidden sm:block px-2 pt-1 pb-2 border-b border-[var(--border)]">
+            <div class="text-[10px] font-mono uppercase tracking-wider text-[#e69a74] font-bold">Build &amp; Quote</div>
+            <div class="text-[11px] text-[var(--muted-foreground)]">Click any stage</div>
           </div>
+          <button type="button" id="wizNav1" onclick="setWizardStep(1)" class="wiz-nav-btn shrink-0 text-left px-2.5 py-2.5 rounded-lg border transition">
+            <div class="text-[10px] font-mono opacity-75">STAGE 01</div>
+            <div class="text-xs font-bold leading-tight mt-0.5">Style &amp; Window</div>
+          </button>
+          <button type="button" id="wizNav2" onclick="setWizardStep(2)" class="wiz-nav-btn shrink-0 text-left px-2.5 py-2.5 rounded-lg border transition">
+            <div class="text-[10px] font-mono opacity-75">STAGE 02</div>
+            <div class="text-xs font-bold leading-tight mt-0.5">Window Size</div>
+          </button>
+          <button type="button" id="wizNav3" onclick="setWizardStep(3)" class="wiz-nav-btn shrink-0 text-left px-2.5 py-2.5 rounded-lg border transition">
+            <div class="text-[10px] font-mono opacity-75">STAGE 03</div>
+            <div class="text-xs font-bold leading-tight mt-0.5">Hood &amp; Edge</div>
+          </button>
+          <button type="button" id="wizNav4" onclick="setWizardStep(4)" class="wiz-nav-btn shrink-0 text-left px-2.5 py-2.5 rounded-lg border transition">
+            <div class="text-[10px] font-mono opacity-75">STAGE 04</div>
+            <div class="text-xs font-bold leading-tight mt-0.5">Colour</div>
+          </button>
+          <button type="button" id="wizNav5" onclick="setWizardStep(5)" class="wiz-nav-btn shrink-0 text-left px-2.5 py-2.5 rounded-lg border transition">
+            <div class="text-[10px] font-mono opacity-75">STAGE 05</div>
+            <div class="text-xs font-bold leading-tight mt-0.5">Review &amp; Buy</div>
+          </button>
 
-          <div class="grid grid-cols-5 gap-1.5" id="profileButtons"></div>
-
-          <div id="orientationWrap" class="hidden flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span class="text-[var(--muted-foreground)]">Open Side:</span>
-            <div id="orientationButtons" class="flex flex-wrap gap-1"></div>
-          </div>
-
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)] text-xs">
-            <span class="text-[var(--muted-foreground)] font-medium">70mm Rear Flange (Top &amp; Sides):</span>
-            <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--background)] p-0.5">
-              <button id="btnFlangeOut" onclick="setFlange('toe-out')" class="px-2.5 py-1 rounded-md font-medium transition">
-                Toe-Out (Fold Out)
-              </button>
-              <button id="btnFlangeIn" onclick="setFlange('toe-in')" class="px-2.5 py-1 rounded-md font-medium transition">
-                Toe-In (Fold In)
-              </button>
-            </div>
-          </div>
-
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)] text-xs">
-            <div>
-              <span class="text-[var(--muted-foreground)] font-medium block">Front Edge Profile:</span>
-              <span id="frontEdgeHint" class="text-[10px] text-[var(--muted-foreground)]">Standard 40mm return fold (3mm / 5mm Alu)</span>
-            </div>
-            <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--background)] p-0.5">
-              <button id="btnFrontFold" onclick="setFrontEdge('fold40')" class="px-2.5 py-1 rounded-md font-medium transition">
-                40mm Fold
-              </button>
-              <button id="btnNoFrontFold" onclick="setFrontEdge('no-fold')" class="px-2.5 py-1 rounded-md font-medium transition">
-                No Fold (6mm · +30%)
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- =======================================================
-             PART 2: YOUR WINDOWS (WINDOW 1, WINDOW 2, WINDOW 3...)
-             Each window has Separate WINDOW SIZE + HOOD DIMENSIONS!
-        ======================================================= -->
-        <div class="bg-[var(--card)] border-2 border-[var(--primary)] rounded-xl p-4 space-y-4 shadow-sm">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <div class="text-xs font-bold uppercase tracking-wider text-[var(--foreground)]">
-                Section 2 · Your Windows &amp; Hood Sizes
-              </div>
-              <p class="text-[11px] text-[var(--muted-foreground)]">
-                Add each window size on your wall, then fine-tune each hood separately.
-              </p>
-            </div>
-            <button onclick="addNewWindow()" class="text-xs px-2.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 font-semibold">
+          <div class="hidden sm:block mt-2 pt-2 border-t border-[var(--border)] px-2 space-y-1">
+            <div class="text-[10px] text-[var(--muted-foreground)] uppercase">Active Window</div>
+            <div id="wizRailPrice" class="text-base font-bold font-mono tabular-nums text-[var(--foreground)]">$1,540</div>
+            <button type="button" onclick="addNewWindow(); setWizardStep(1)" class="w-full mt-1 text-[11px] px-2 py-1.5 rounded-md border border-[var(--border)] hover:bg-[var(--secondary)] font-semibold transition">
               + Add Window
             </button>
           </div>
+        </nav>
 
-          <!-- Window Selector Tabs (Window 1, Window 2, Window 3...) -->
-          <div id="windowTabs" class="flex flex-wrap gap-1.5 pb-2 border-b border-[var(--border)]"></div>
+        <!-- ACTIVE STAGE PANEL -->
+        <div class="col-span-12 sm:col-span-8 bg-[var(--card)] border-2 border-[var(--border)] rounded-xl p-4 space-y-4 shadow-sm">
 
-          <!-- Selected Window Name & Qty -->
-          <div class="grid grid-cols-12 gap-2.5 text-xs">
-            <div class="col-span-8">
-              <label class="block text-[11px] text-[var(--muted-foreground)] mb-1">Selected Window Label</label>
-              <input id="inpLabel" type="text" oninput="updateActiveWindow()"
-                class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-medium" />
-            </div>
-            <div class="col-span-4">
-              <label class="block text-[11px] text-[var(--muted-foreground)] mb-1">Qty Identical</label>
-              <div class="flex items-center border border-[var(--border)] rounded-lg bg-[var(--background)] overflow-hidden">
-                <button onclick="stepQty(-1)" class="px-2 py-1.5 hover:bg-[var(--secondary)]">−</button>
-                <input id="inpQty" type="number" min="1" max="50" value="1" oninput="updateActiveWindow()"
-                  class="w-full text-center font-mono bg-transparent py-1.5 focus:outline-none" />
-                <button onclick="stepQty(1)" class="px-2 py-1.5 hover:bg-[var(--secondary)]">+</button>
+          <!-- STAGE 1: PROFILE STYLE & WINDOW SELECTOR -->
+          <div id="wizStage1" class="space-y-4">
+            <div class="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-2.5">
+              <div>
+                <div class="text-[10px] font-mono uppercase text-[#e69a74] font-bold">Stage 01 of 05</div>
+                <div class="text-sm font-bold">Choose Your Hood Style</div>
               </div>
+              <span id="profileSummaryLabel" class="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-[var(--secondary)]">U Hood</span>
+            </div>
+
+            <div class="grid grid-cols-5 gap-1.5" id="profileButtons"></div>
+
+            <div id="orientationWrap" class="hidden flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="text-[var(--muted-foreground)]">Open Side:</span>
+              <div id="orientationButtons" class="flex flex-wrap gap-1"></div>
+            </div>
+
+            <div class="pt-3 border-t border-[var(--border)] space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold">Your Windows</span>
+                <button onclick="addNewWindow()" class="text-[11px] px-2.5 py-1 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 font-semibold">
+                  + Add Window
+                </button>
+              </div>
+              <div id="windowTabs" class="flex flex-wrap gap-1.5"></div>
+              <div class="grid grid-cols-12 gap-2 text-xs">
+                <div class="col-span-8">
+                  <label class="block text-[11px] text-[var(--muted-foreground)] mb-1">Window Name</label>
+                  <input id="inpLabel" type="text" oninput="updateActiveWindow()"
+                    class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-medium" />
+                </div>
+                <div class="col-span-4">
+                  <label class="block text-[11px] text-[var(--muted-foreground)] mb-1">Qty</label>
+                  <div class="flex items-center border border-[var(--border)] rounded-lg bg-[var(--background)] overflow-hidden">
+                    <button onclick="stepQty(-1)" class="px-2 py-1.5 hover:bg-[var(--secondary)]">−</button>
+                    <input id="inpQty" type="number" min="1" max="50" value="1" oninput="updateActiveWindow()"
+                      class="w-full text-center font-mono bg-transparent py-1.5 focus:outline-none" />
+                    <button onclick="stepQty(1)" class="px-2 py-1.5 hover:bg-[var(--secondary)]">+</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex justify-end pt-2 border-t border-[var(--border)]">
+              <button type="button" onclick="setWizardStep(2)" class="px-4 py-2 rounded-lg bg-[#b8643c] text-white hover:bg-[#9f512c] text-xs font-semibold transition">
+                Next: Window Size →
+              </button>
             </div>
           </div>
 
-          <!-- BOX 2A: WINDOW SIZE (ON WALL) -->
-          <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-[var(--foreground)]">
-                Step A · Window Size (on Wall)
-              </span>
-              <span class="text-[10px] text-[var(--muted-foreground)]">Quick sizes:</span>
+          <!-- STAGE 2: WINDOW SIZE (ON WALL) -->
+          <div id="wizStage2" class="hidden space-y-4">
+            <div class="border-b border-[var(--border)] pb-2.5">
+              <div class="text-[10px] font-mono uppercase text-[#e69a74] font-bold">Stage 02 of 05</div>
+              <div class="text-sm font-bold">Enter Window Size (mm)</div>
             </div>
-            <div class="flex flex-wrap gap-1 text-[11px]" id="presetButtons"></div>
-            <div class="grid grid-cols-2 gap-2.5 pt-1">
-              <div>
-                <label class="block text-[11px] text-[var(--muted-foreground)] mb-1">Window Width (mm)</label>
-                <input id="inpWinW" type="number" min="500" max="4200" step="50" oninput="onWindowWidthInput()"
-                  class="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg border border-[var(--border)] bg-[var(--card)]" />
+
+            <div class="space-y-2">
+              <div class="text-[11px] text-[var(--muted-foreground)]">Quick standard sizes:</div>
+              <div class="flex flex-wrap gap-1 text-[11px]" id="presetButtons"></div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-3">
+              <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3">
+                <div class="flex items-center justify-between mb-1">
+                  <label class="text-xs font-medium">Window Width (mm)</label>
+                  <input id="inpWinW" type="number" min="500" max="4200" step="50" oninput="onWindowWidthInput()"
+                    class="w-24 px-2 py-1 text-xs font-mono text-right rounded border border-[var(--border)] bg-[var(--card)]" />
+                </div>
                 <input id="rngWinW" type="range" min="500" max="3600" step="50" oninput="onWindowWidthSlider()"
-                  class="w-full mt-1 accent-[var(--primary)]" />
+                  class="w-full accent-[var(--primary)]" />
               </div>
-              <div>
-                <label class="block text-[11px] text-[var(--muted-foreground)] mb-1">Window Height (mm)</label>
-                <input id="inpWinH" type="number" min="400" max="2700" step="50" oninput="onWindowHeightInput()"
-                  class="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg border border-[var(--border)] bg-[var(--card)]" />
+
+              <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3">
+                <div class="flex items-center justify-between mb-1">
+                  <label class="text-xs font-medium">Window Height (mm)</label>
+                  <input id="inpWinH" type="number" min="400" max="2700" step="50" oninput="onWindowHeightInput()"
+                    class="w-24 px-2 py-1 text-xs font-mono text-right rounded border border-[var(--border)] bg-[var(--card)]" />
+                </div>
                 <input id="rngWinH" type="range" min="400" max="2700" step="50" oninput="onWindowHeightSlider()"
-                  class="w-full mt-1 accent-[var(--primary)]" />
+                  class="w-full accent-[var(--primary)]" />
               </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-[var(--border)]">
+              <button type="button" onclick="setWizardStep(1)" class="px-3 py-2 rounded-lg border border-[var(--border)] hover:bg-[var(--secondary)] text-xs font-medium">
+                ← Style
+              </button>
+              <button type="button" onclick="setWizardStep(3)" class="px-4 py-2 rounded-lg bg-[#b8643c] text-white hover:bg-[#9f512c] text-xs font-semibold transition">
+                Next: Hood &amp; Edge →
+              </button>
             </div>
           </div>
 
-          <!-- BOX 2B: HOOD DIMENSIONS FOR THIS WINDOW -->
-          <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 space-y-2.5">
-            <div class="flex flex-wrap items-center justify-between gap-1">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-[var(--foreground)]">
-                Step B · Hood Size for This Window
-              </span>
+          <!-- STAGE 3: HOOD PROJECTION, EDGE, TAPER & FLANGE -->
+          <div id="wizStage3" class="hidden space-y-3.5">
+            <div class="flex items-center justify-between border-b border-[var(--border)] pb-2.5">
+              <div>
+                <div class="text-[10px] font-mono uppercase text-[#e69a74] font-bold">Stage 03 of 05</div>
+                <div class="text-sm font-bold">Hood Depth, Edge &amp; Flange</div>
+              </div>
               <label class="inline-flex items-center gap-1 text-[11px] cursor-pointer">
                 <input type="checkbox" id="chkMatchFullH" onchange="toggleMatchFullH()" class="accent-[var(--primary)]" />
-                <span>Full window height</span>
+                <span>Full height</span>
               </label>
             </div>
 
@@ -366,14 +366,14 @@
                   <button id="btnResetHoodW" onclick="resetHoodWidthToWindow()" class="hidden text-[10px] underline text-[var(--warning)]">Match</button>
                 </div>
                 <input id="inpHoodW" type="number" min="500" max="4200" step="50" oninput="onHoodWidthInput()"
-                  class="w-full px-2 py-1.5 text-xs font-mono rounded-lg border border-[var(--border)] bg-[var(--card)]" />
-                <div id="hoodWHint" class="text-[10px] text-[var(--muted-foreground)] mt-0.5">Auto-filled</div>
+                  class="w-full px-2 py-1.5 text-xs font-mono rounded-lg border border-[var(--border)] bg-[var(--background)]" />
+                <div id="hoodWHint" class="text-[10px] text-[var(--muted-foreground)] mt-0.5">Auto</div>
               </div>
 
               <div id="hoodDropWrap">
                 <label class="block text-[11px] text-[var(--muted-foreground)] mb-1">Side Drop</label>
                 <input id="inpHoodH" type="number" min="250" max="2700" step="50" oninput="onHoodHeightInput()"
-                  class="w-full px-2 py-1.5 text-xs font-mono rounded-lg border border-[var(--border)] bg-[var(--card)]" />
+                  class="w-full px-2 py-1.5 text-xs font-mono rounded-lg border border-[var(--border)] bg-[var(--background)]" />
                 <input id="rngHoodH" type="range" min="250" max="2700" step="50" oninput="onHoodHeightSlider()"
                   class="w-full mt-1 accent-[var(--primary)]" />
               </div>
@@ -384,93 +384,164 @@
                   <span id="depthMaxHint" class="text-[10px] font-mono text-[var(--warning)] hidden">Max 450</span>
                 </div>
                 <input id="inpDepth" type="number" min="200" max="750" step="25" oninput="onDepthInput()"
-                  class="w-full px-2 py-1.5 text-xs font-mono rounded-lg border border-[var(--border)] bg-[var(--card)]" />
+                  class="w-full px-2 py-1.5 text-xs font-mono rounded-lg border border-[var(--border)] bg-[var(--background)]" />
                 <input id="rngDepth" type="range" min="200" max="650" step="25" oninput="onDepthSlider()"
                   class="w-full mt-1 accent-[var(--primary)]" />
               </div>
             </div>
 
-            <!-- Tapered Panel Ends Option (Custom Depth on Each End of Top & Sides) -->
-            <div class="pt-2.5 mt-1 border-t border-[var(--border)] space-y-2">
-              <div class="flex items-center justify-between gap-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)]/70 p-2">
-                <div class="flex items-center gap-2.5 min-w-0">
-                  <!-- Visual Diagram Icon showing what Taper Panel Ends does (500mm -> 350mm on Top & Side) -->
-                  <button type="button" onclick="document.getElementById('chkTaper').click()" title="Click to toggle Tapered Panel Ends"
-                    class="shrink-0 w-[64px] h-[46px] rounded-md border border-[var(--border)] bg-[var(--background)] flex items-center justify-center p-1 hover:border-[#d68c67] transition">
-                    <svg viewBox="0 0 76 54" class="w-full h-full" fill="none" aria-label="Tapered Panel Ends Diagram">
-                      <!-- Window frame reference -->
-                      <rect x="16" y="14" width="44" height="30" rx="1" stroke="currentColor" stroke-opacity="0.28" stroke-width="1.2" fill="currentColor" fill-opacity="0.06"/>
-                      <line x1="38" y1="14" x2="38" y2="44" stroke="currentColor" stroke-opacity="0.2" stroke-width="1"/>
-                      <!-- Tapered Top Plate (deep on left 500mm -> shallow on right 350mm) -->
-                      <polygon points="15,14 60,14 66,8 5,3" fill="#d68c67" fill-opacity="0.28" stroke="#e69a74" stroke-width="1.5" stroke-linejoin="round"/>
-                      <!-- Tapered Left Side Plate (deep at top 500mm -> shallow at bottom 350mm) -->
-                      <polygon points="15,14 15,44 9,48 5,3" fill="#b8643c" fill-opacity="0.35" stroke="#e69a74" stroke-width="1.5" stroke-linejoin="round"/>
-                      <!-- Corner depth indicator dots -->
-                      <circle cx="5" cy="3" r="2.1" fill="#fbbf24"/>
-                      <circle cx="66" cy="8" r="1.8" fill="#4ade80"/>
-                      <circle cx="9" cy="48" r="1.8" fill="#4ade80"/>
-                      <!-- Subtle taper label -->
-                      <text x="41" y="51" text-anchor="middle" fill="#a6b2c6" font-family="monospace" font-size="6.5" font-weight="700">500→350</text>
-                    </svg>
-                  </button>
-                  <div class="min-w-0">
-                    <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold cursor-pointer leading-tight">
-                      <input type="checkbox" id="chkTaper" onchange="toggleTaper()" class="accent-[var(--primary)]" />
-                      <span>Taper Panel Ends</span>
-                    </label>
-                    <div class="text-[10px] text-[var(--muted-foreground)] leading-snug mt-0.5">
-                      Set different projection depths at each corner (top &amp; sides)
-                    </div>
-                  </div>
-                </div>
-                <button onclick="loadNorthFremantleTaper()" class="shrink-0 text-[10px] px-2 py-1 rounded border border-[#d68c67]/50 bg-[#b8643c]/15 hover:bg-[#b8643c]/30 text-[#f2c3aa] font-semibold transition">
-                  Demo: N. Fremantle<br/>L-Taper
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)] text-xs">
+              <div>
+                <span class="font-medium block">Front Edge</span>
+                <span id="frontEdgeHint" class="text-[10px] text-[var(--muted-foreground)]">Standard 40mm fold</span>
+              </div>
+              <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--background)] p-0.5">
+                <button id="btnFrontFold" onclick="setFrontEdge('fold40')" class="px-2.5 py-1 rounded-md font-medium transition">40mm Fold</button>
+                <button id="btnNoFrontFold" onclick="setFrontEdge('no-fold')" class="px-2.5 py-1 rounded-md font-medium transition">6mm Blade (+30%)</button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)] text-xs">
+              <span class="font-medium">Rear Fixing Flange</span>
+              <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--background)] p-0.5">
+                <button id="btnFlangeOut" onclick="setFlange('toe-out')" class="px-2.5 py-1 rounded-md font-medium transition">Toe-Out</button>
+                <button id="btnFlangeIn" onclick="setFlange('toe-in')" class="px-2.5 py-1 rounded-md font-medium transition">Toe-In</button>
+              </div>
+            </div>
+
+            <!-- Tapered Panel Ends Option -->
+            <div class="pt-2 border-t border-[var(--border)] space-y-2">
+              <div class="flex items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--background)] p-2">
+                <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                  <input type="checkbox" id="chkTaper" onchange="toggleTaper()" class="accent-[var(--primary)]" />
+                  <span>Taper Panel Ends (custom corner depths)</span>
+                </label>
+                <button onclick="loadNorthFremantleTaper()" class="shrink-0 text-[10px] px-2 py-1 rounded border border-[#d68c67]/50 bg-[#b8643c]/15 text-[#f2c3aa] font-semibold">
+                  L-Taper Demo
                 </button>
               </div>
-
-              <div id="taperControlsWrap" class="hidden grid grid-cols-2 gap-2 pt-1">
+              <div id="taperControlsWrap" class="hidden grid grid-cols-2 gap-2">
                 <div>
-                  <label class="block text-[10px] text-[var(--muted-foreground)] mb-0.5">Top Left Depth (mm)</label>
+                  <label class="block text-[10px] text-[var(--muted-foreground)]">Top Left (mm)</label>
                   <input id="inpDTL" type="number" min="100" max="750" step="25" oninput="onTaperInput()"
-                    class="w-full px-2 py-1 text-xs font-mono rounded border border-[var(--border)] bg-[var(--card)]" />
+                    class="w-full px-2 py-1 text-xs font-mono rounded border border-[var(--border)] bg-[var(--background)]" />
                 </div>
                 <div>
-                  <label class="block text-[10px] text-[var(--muted-foreground)] mb-0.5">Top Right Depth (mm)</label>
+                  <label class="block text-[10px] text-[var(--muted-foreground)]">Top Right (mm)</label>
                   <input id="inpDTR" type="number" min="100" max="750" step="25" oninput="onTaperInput()"
-                    class="w-full px-2 py-1 text-xs font-mono rounded border border-[var(--border)] bg-[var(--card)]" />
+                    class="w-full px-2 py-1 text-xs font-mono rounded border border-[var(--border)] bg-[var(--background)]" />
                 </div>
                 <div id="taperBLWrap">
-                  <label class="block text-[10px] text-[var(--muted-foreground)] mb-0.5">Bottom Left Depth (mm)</label>
+                  <label class="block text-[10px] text-[var(--muted-foreground)]">Bottom Left (mm)</label>
                   <input id="inpDBL" type="number" min="100" max="750" step="25" oninput="onTaperInput()"
-                    class="w-full px-2 py-1 text-xs font-mono rounded border border-[var(--border)] bg-[var(--card)]" />
+                    class="w-full px-2 py-1 text-xs font-mono rounded border border-[var(--border)] bg-[var(--background)]" />
                 </div>
                 <div id="taperBRWrap">
-                  <label class="block text-[10px] text-[var(--muted-foreground)] mb-0.5">Bottom Right Depth (mm)</label>
+                  <label class="block text-[10px] text-[var(--muted-foreground)]">Bottom Right (mm)</label>
                   <input id="inpDBR" type="number" min="100" max="750" step="25" oninput="onTaperInput()"
-                    class="w-full px-2 py-1 text-xs font-mono rounded border border-[var(--border)] bg-[var(--card)]" />
+                    class="w-full px-2 py-1 text-xs font-mono rounded border border-[var(--border)] bg-[var(--background)]" />
                 </div>
               </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-[var(--border)]">
+              <button type="button" onclick="setWizardStep(2)" class="px-3 py-2 rounded-lg border border-[var(--border)] hover:bg-[var(--secondary)] text-xs font-medium">
+                ← Window Size
+              </button>
+              <button type="button" onclick="setWizardStep(4)" class="px-4 py-2 rounded-lg bg-[#b8643c] text-white hover:bg-[#9f512c] text-xs font-semibold transition">
+                Next: Colour →
+              </button>
             </div>
           </div>
 
-          <!-- Active Window Subtotal + Quick Actions -->
-          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-2">
-            <div class="flex items-baseline justify-between gap-2">
-              <div>
-                <div class="text-[11px] text-[var(--muted-foreground)]" id="activeWinPriceLabel">Window 1 Estimate (ex GST)</div>
-                <div class="flex items-baseline gap-2">
-                  <span id="priceTotal" class="text-xl font-bold font-mono tabular-nums">$1,540</span>
-                  <span id="pricePerUnit" class="text-xs text-[var(--muted-foreground)] font-mono">($1,540 / unit)</span>
-                </div>
-              </div>
-              <span id="thicknessPricePill" class="text-xs px-2 py-0.5 rounded-full bg-[var(--secondary)] border border-[var(--border)] font-mono font-semibold">
-                3mm · N2
-              </span>
+          <!-- STAGE 4: COLOUR & FINISH -->
+          <div id="wizStage4" class="hidden space-y-4">
+            <div class="border-b border-[var(--border)] pb-2.5">
+              <div class="text-[10px] font-mono uppercase text-[#e69a74] font-bold">Stage 04 of 05</div>
+              <div class="text-sm font-bold">Choose Your Colour &amp; Finish</div>
             </div>
-            <div class="grid grid-cols-3 gap-2 pt-2 border-t border-[var(--border)] text-[11px]">
-              <div><span class="text-[var(--muted-foreground)] block">Panels &amp; Fold</span><span id="brkFab" class="font-mono font-medium">$1,320</span></div>
-              <div><span class="text-[var(--muted-foreground)] block">Finish</span><span id="brkCoat" class="font-mono font-medium">Included</span></div>
-              <div><span class="text-[var(--muted-foreground)] block">Gussets / Joins</span><span id="brkHardware" class="font-mono font-medium">$90</span></div>
+
+            <div id="wizColorGrid" class="grid grid-cols-2 gap-2 text-xs"></div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-[var(--border)]">
+              <button type="button" onclick="setWizardStep(3)" class="px-3 py-2 rounded-lg border border-[var(--border)] hover:bg-[var(--secondary)] text-xs font-medium">
+                ← Hood &amp; Edge
+              </button>
+              <button type="button" onclick="setWizardStep(5)" class="px-4 py-2 rounded-lg bg-[#b8643c] text-white hover:bg-[#9f512c] text-xs font-semibold transition">
+                Next: Review &amp; Buy Now →
+              </button>
+            </div>
+          </div>
+
+          <!-- STAGE 5: REVIEW & BUY NOW (DAVID'S REVIEW + CHECKOUT FLOW!) -->
+          <div id="wizStage5" class="hidden space-y-3.5">
+            <div class="border-b border-[var(--border)] pb-2.5">
+              <div class="text-[10px] font-mono uppercase text-[#e69a74] font-bold">Stage 05 of 05</div>
+              <div class="text-sm font-bold">Review &amp; Buy Now</div>
+            </div>
+
+            <!-- Live Active Window & Full Project Pricing Summary -->
+            <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-2 text-xs">
+              <div class="flex items-baseline justify-between gap-2">
+                <div>
+                  <div class="text-[11px] text-[var(--muted-foreground)]" id="activeWinPriceLabel">Window 1 Estimate (ex GST)</div>
+                  <div class="flex items-baseline gap-2">
+                    <span id="priceTotal" class="text-lg font-bold font-mono tabular-nums">$1,540</span>
+                    <span id="pricePerUnit" class="text-[11px] text-[var(--muted-foreground)] font-mono">($1,540 / unit)</span>
+                  </div>
+                </div>
+                <span id="thicknessPricePill" class="text-[11px] px-2 py-0.5 rounded-full bg-[var(--secondary)] border border-[var(--border)] font-mono font-semibold">
+                  3mm · N2
+                </span>
+              </div>
+              <div class="grid grid-cols-3 gap-2 pt-2 border-t border-[var(--border)] text-[11px]">
+                <div><span class="text-[var(--muted-foreground)] block">Panels &amp; Fold</span><span id="brkFab" class="font-mono font-medium">$1,320</span></div>
+                <div><span class="text-[var(--muted-foreground)] block">Finish</span><span id="brkCoat" class="font-mono font-medium">Included</span></div>
+                <div><span class="text-[var(--muted-foreground)] block">Gussets</span><span id="brkHardware" class="font-mono font-medium">$90</span></div>
+              </div>
+              <div class="pt-2 border-t border-[var(--border)] flex items-center justify-between text-xs">
+                <span class="text-[var(--muted-foreground)]">Project Total (inc GST + Freight)</span>
+                <span id="wizIncGstTotal" class="font-mono font-bold text-sm">$0</span>
+              </div>
+              <div class="flex items-center justify-between text-xs bg-[#b8643c]/15 border border-[#e69a74]/40 px-2.5 py-1.5 rounded-lg">
+                <span class="font-semibold text-[#f2c3aa]">50% Deposit to Start Shop Drawings</span>
+                <span id="wizDepositTotal" class="font-mono font-bold text-sm text-[#f2c3aa]">$0</span>
+              </div>
+            </div>
+
+            <!-- Quick Customer Details for Instant Buy Now / Formal Quote -->
+            <div class="space-y-2 text-xs">
+              <div class="grid grid-cols-2 gap-2">
+                <input id="buyName" type="text" placeholder="Your Name *" class="px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)]" />
+                <input id="buyPhone" type="tel" placeholder="Phone / Mobile" class="px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)]" />
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <input id="buyEmail" type="email" placeholder="Email Address *" class="px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)]" />
+                <input id="buySuburb" type="text" placeholder="Suburb, State" class="px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)]" />
+              </div>
+            </div>
+
+            <div id="buyStatusMsg" class="hidden text-xs px-3 py-2 rounded-lg border"></div>
+
+            <div class="space-y-2">
+              <button type="button" id="btnBuyNow" onclick="handleReviewAndBuyNow()" class="w-full py-3 px-4 rounded-lg bg-[#b8643c] hover:bg-[#9f512c] text-white font-bold text-xs uppercase tracking-wider shadow-lg transition">
+                Buy Now — Pay 50% Deposit Online
+              </button>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="openQuoteModal()" class="py-2 px-3 rounded-lg border border-[var(--border)] hover:bg-[var(--secondary)] text-xs font-semibold">
+                  Print / Email Quote PDF
+                </button>
+                <button type="button" onclick="addNewWindow(); setWizardStep(1)" class="py-2 px-3 rounded-lg border border-[var(--border)] hover:bg-[var(--secondary)] text-xs font-semibold">
+                  + Add Another Window
+                </button>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-1">
+              <button type="button" onclick="setWizardStep(4)" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+                ← Back to Colour
+              </button>
+              <span class="text-[10px] font-mono text-[var(--muted-foreground)]">Secure Stripe AU · Cards &amp; PayTo</span>
             </div>
           </div>
         </div>
@@ -519,7 +590,7 @@
             <label class="block text-xs text-[var(--muted-foreground)] mb-1">Delivery / Pickup</label>
             <select id="selFreightMode" onchange="updateTotals()" class="px-2.5 py-1.5 text-xs rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]">
               <option value="deliver">Australia-Wide Flat-Pack Delivery</option>
-              <option value="pickup">Pickup — Belmont WA ($0)</option>
+              <option value="pickup">Pickup — 19A Shields Cres, Booragoon WA ($0)</option>
             </select>
           </div>
           <div id="postcodeWrap">
@@ -556,7 +627,7 @@
         <div>
           <div class="text-lg font-bold uppercase tracking-wide">Hoodee · Multi-Window Quote Summary</div>
           <div class="text-xs text-[var(--muted-foreground)]">
-            Perth Metal Industries · Belmont WA · ABN 43 695 924 095 · Custom 3mm &amp; 5mm Aluminium Window Hoods
+            Perth Metal Industries · 19A Shields Crescent, Booragoon WA · 0493 717 553 · ABN 43 695 924 095
           </div>
         </div>
         <button onclick="closeModal('quoteModal')" class="no-print text-xs px-2.5 py-1 rounded border border-[var(--border)] hover:bg-[var(--secondary)]">Close</button>
@@ -1830,6 +1901,8 @@ function renderAll() {
 
   document.getElementById('activeWinPriceLabel').textContent = `${win.label} Estimate (ex GST)`;
   document.getElementById('priceTotal').textContent = `$${calc.total.toLocaleString()}`;
+  const railEl = document.getElementById('wizRailPrice');
+  if (railEl) railEl.textContent = `$${calc.total.toLocaleString()}`;
   document.getElementById('pricePerUnit').textContent = `($${calc.unitPrice.toLocaleString()} / unit)`;
   document.getElementById('thicknessPricePill').textContent = `${calc.thicknessMm}mm · ${calc.windClass}`;
   document.getElementById('brkFab').textContent = `$${calc.fabTotal.toLocaleString()}`;
@@ -1875,9 +1948,145 @@ function updateTotals() {
     subTotal += c.total; totalWeight += c.weightKg * w.qty;
   }
   const freight = estimateFreight(totalWeight);
+  const grandEx = subTotal + freight.cost;
+  const grandInc = grandEx + Math.round(grandEx * 0.1);
+  const deposit50 = Math.round(grandInc * 0.5);
   document.getElementById('freightReadout').textContent = freight.label;
-  document.getElementById('projectGrandTotal').textContent = `$${(subTotal + freight.cost).toLocaleString()}`;
+  document.getElementById('projectGrandTotal').textContent = `$${grandEx.toLocaleString()}`;
+  const incEl = document.getElementById('wizIncGstTotal');
+  if (incEl) incEl.textContent = `$${grandInc.toLocaleString()}`;
+  const depEl = document.getElementById('wizDepositTotal');
+  if (depEl) depEl.textContent = `$${deposit50.toLocaleString()}`;
+  renderWizardColors();
 }
+
+let currentWizardStep = 1;
+function setWizardStep(step) {
+  currentWizardStep = Math.max(1, Math.min(5, Number(step) || 1));
+  for (let i = 1; i <= 5; i++) {
+    const panel = document.getElementById(`wizStage${i}`);
+    const nav = document.getElementById(`wizNav${i}`);
+    if (panel) panel.classList.toggle('hidden', i !== currentWizardStep);
+    if (nav) {
+      if (i === currentWizardStep) {
+        nav.style.borderColor = '#e69a74';
+        nav.style.background = 'rgba(184, 100, 60, 0.22)';
+        nav.style.color = 'var(--foreground)';
+      } else {
+        nav.style.borderColor = 'var(--border)';
+        nav.style.background = 'var(--background)';
+        nav.style.color = 'var(--muted-foreground)';
+      }
+    }
+  }
+  if (currentWizardStep === 4) renderWizardColors();
+  if (currentWizardStep === 5) updateTotals();
+}
+
+function renderWizardColors() {
+  const grid = document.getElementById('wizColorGrid');
+  if (!grid || typeof FINISHES === 'undefined') return;
+  grid.innerHTML = FINISHES.map((f) => {
+    const active = f.id === state.finish;
+    return `
+      <button type="button" onclick="selectFinish('${f.id}'); renderWizardColors();"
+        class="text-left p-2.5 rounded-lg border transition flex items-center gap-2.5 ${active ? 'border-[#e69a74] ring-1 ring-[#e69a74] bg-[var(--secondary)]' : 'border-[var(--border)] bg-[var(--background)] hover:border-[#e69a74]/60'}">
+        <span class="w-7 h-7 rounded-md border border-white/20 shrink-0" style="background:${f.hex}"></span>
+        <span class="min-w-0">
+          <span class="block font-semibold truncate">${f.name}</span>
+          <span class="block text-[10px] text-[var(--muted-foreground)] font-mono">${f.tier === 'premium' ? '+' + state.formula.premMult + '%' : 'Included'}</span>
+        </span>
+      </button>
+    `;
+  }).join('');
+}
+
+async function handleReviewAndBuyNow() {
+  const name = (document.getElementById('buyName')?.value || '').trim();
+  const email = (document.getElementById('buyEmail')?.value || '').trim();
+  const phone = (document.getElementById('buyPhone')?.value || '').trim();
+  const suburb = (document.getElementById('buySuburb')?.value || '').trim();
+  const statusEl = document.getElementById('buyStatusMsg');
+  const btn = document.getElementById('btnBuyNow');
+
+  if (!name || !email) {
+    if (statusEl) {
+      statusEl.className = 'text-xs px-3 py-2 rounded-lg border border-amber-500/50 bg-amber-950/40 text-amber-200';
+      statusEl.textContent = 'Please enter your Name and Email Address above to review & proceed to payment.';
+      statusEl.classList.remove('hidden');
+    }
+    return;
+  }
+
+  if (btn) { btn.disabled = true; btn.textContent = 'Preparing Secure Order...'; }
+  if (statusEl) statusEl.classList.add('hidden');
+
+  try {
+    const fin = FINISHES.find(f => f.id === state.finish);
+    const quotePayload = {
+      profile: state.profile,
+      frontEdge: state.frontEdge,
+      isPremiumFinish: fin?.tier === 'premium',
+      finishName: fin?.name || 'Monument',
+      postcode: document.getElementById('inpPostcode')?.value || '6154',
+      windows: state.windows.map(w => ({
+        label: w.label,
+        qty: w.qty,
+        winW: w.winW,
+        winH: w.winH,
+        hoodW: w.hoodW,
+        hoodH: w.hoodH,
+        depth: w.depth,
+      })),
+      clientName: name,
+      email,
+      phone,
+      suburbState: suburb || 'Perth, WA',
+    };
+
+    const qRes = await fetch('/api/quotes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(quotePayload),
+    });
+    const qData = await qRes.json();
+    const projectId = qData?.project?.id;
+    const refCode = qData?.project?.referenceCode || 'HD-ORDER';
+
+    if (projectId) {
+      const cRes = await fetch('/api/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ projectId }),
+      });
+      const cData = await cRes.json();
+      if (cRes.ok && cData?.url) {
+        window.top.location.href = cData.url;
+        return;
+      }
+    }
+
+    if (statusEl) {
+      statusEl.className = 'text-xs px-3 py-2.5 rounded-lg border border-emerald-500/50 bg-emerald-950/40 text-emerald-200';
+      statusEl.innerHTML = `<strong>Order Logged (${refCode})!</strong> David has received your full 3D schedule and will send your 50% Stripe/PayTo deposit invoice right away. Need it urgent? Call <strong>0493 717 553</strong>.`;
+      statusEl.classList.remove('hidden');
+    }
+  } catch (err) {
+    if (statusEl) {
+      statusEl.className = 'text-xs px-3 py-2 rounded-lg border border-red-500/50 bg-red-950/40 text-red-200';
+      statusEl.textContent = 'Could not reach checkout server — please use Print Quote PDF or call 0493 717 553.';
+      statusEl.classList.remove('hidden');
+    }
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Buy Now — Pay 50% Deposit Online'; }
+  }
+}
+
+(function initWizardFromUrl() {
+  const sp = new URLSearchParams(window.location.search);
+  const s = Number(sp.get('step') || '1');
+  setWizardStep(s >= 1 && s <= 5 ? s : 1);
+})();
 
 function openQuoteModal() {
   const prof = PROFILES.find(p => p.id === state.profile);

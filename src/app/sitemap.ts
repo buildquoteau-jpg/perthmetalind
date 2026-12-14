@@ -6,7 +6,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     { url: `${base}/`, lastModified: now, changeFrequency: 'weekly', priority: 1.0 },
     { url: `${base}/configure`, lastModified: now, changeFrequency: 'weekly', priority: 0.95 },
+    { url: `${base}/gallery`, lastModified: now, changeFrequency: 'weekly', priority: 0.9 },
+    { url: `${base}/engineering`, lastModified: now, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${base}/finishes`, lastModified: now, changeFrequency: 'monthly', priority: 0.85 },
     { url: `${base}/sun-calculator`, lastModified: now, changeFrequency: 'monthly', priority: 0.85 },
+    { url: `${base}/contact`, lastModified: now, changeFrequency: 'monthly', priority: 0.9 },
     { url: `${base}/trade`, lastModified: now, changeFrequency: 'monthly', priority: 0.85 },
   ]
 }
