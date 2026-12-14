@@ -519,7 +519,7 @@
             <label class="block text-xs text-[var(--muted-foreground)] mb-1">Delivery / Pickup</label>
             <select id="selFreightMode" onchange="updateTotals()" class="px-2.5 py-1.5 text-xs rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]">
               <option value="deliver">Australia-Wide Flat-Pack Delivery</option>
-              <option value="pickup">Pickup — Belmont WA ($0)</option>
+              <option value="pickup">Pickup — 19A Shields Cres, Booragoon WA ($0)</option>
             </select>
           </div>
           <div id="postcodeWrap">
@@ -556,7 +556,7 @@
         <div>
           <div class="text-lg font-bold uppercase tracking-wide">Hoodee · Multi-Window Quote Summary</div>
           <div class="text-xs text-[var(--muted-foreground)]">
-            Perth Metal Industries · Belmont WA · ABN 43 695 924 095 · Custom 3mm &amp; 5mm Aluminium Window Hoods
+            Perth Metal Industries · 19A Shields Crescent, Booragoon WA · 0493 717 553 · ABN 43 695 924 095 · Custom 3mm &amp; 5mm Aluminium Window Hoods
           </div>
         </div>
         <button onclick="closeModal('quoteModal')" class="no-print text-xs px-2.5 py-1 rounded border border-[var(--border)] hover:bg-[var(--secondary)]">Close</button>
@@ -827,7 +827,7 @@ function calculateWindow(win) {
 function estimateFreight(totalWeightKg) {
   const mode = document.getElementById('selFreightMode').value;
   if (mode === 'pickup' || totalWeightKg <= 0) {
-    return { cost: 0, label: mode === 'pickup' ? 'Pickup from Belmont WA ($0)' : 'Add windows to estimate' };
+    return { cost: 0, label: mode === 'pickup' ? 'Pickup from Booragoon WA ($0)' : 'Add windows to estimate' };
   }
   const pc = (document.getElementById('inpPostcode').value || '').trim();
   const res = document.getElementById('chkResidential').checked;

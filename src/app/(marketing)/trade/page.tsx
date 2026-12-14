@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowUpRight, Building2, CheckCircle2, Download, ShieldCheck
 export const metadata: Metadata = {
   title: 'Trade & Builders Portal · WA Modular & Project Home Builders',
   description:
-    'Standardised flat-pack architectural aluminium window hoods for WA modular, prefab, project home, and commercial builders. BAL-40 non-combustible, 7-Star NCC shading, fabricated in Belmont WA.',
+    'Standardised flat-pack architectural aluminium window hoods for WA modular, prefab, project home, and commercial builders. BAL-40 non-combustible, 7-Star NCC shading, made in Booragoon WA.',
 }
 
 export default function TradeBuildersPage() {
@@ -40,7 +40,7 @@ export default function TradeBuildersPage() {
         <section className="space-y-5 max-w-3xl">
           <div className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.22em] text-[#e69a74]">
             <Building2 className="w-4 h-4" />
-            Trade, Modular &amp; Project Home Builders · Belmont WA
+            Trade, Modular &amp; Project Home Builders · Booragoon WA
           </div>
           <h1 className="text-4xl sm:text-5xl font-light tracking-tight text-white leading-tight">
             Repeatable flat-pack sun hoods.{' '}
@@ -70,7 +70,7 @@ export default function TradeBuildersPage() {
             <CheckCircle2 className="w-5 h-5 text-[#e69a74]" />
             <h2 className="text-base font-semibold text-white">Predictable Local Turnaround</h2>
             <p className="text-zinc-400 leading-relaxed">
-              2–3 day SolidWorks shop drawings, 2-week fabrication in Belmont WA, and 1–2 week powder coating — with $0-fee Bank EFT / PayID or $3.50-capped PayTo deposit invoicing.
+              2–3 day SolidWorks shop drawings, 2-week fabrication in Booragoon WA, and 1–2 week powder coating — with $0-fee Bank EFT / PayID or $3.50-capped PayTo deposit invoicing.
             </p>
           </div>
         </section>
@@ -84,7 +84,7 @@ export default function TradeBuildersPage() {
               Request a Hoodee Trade Account or Corner Sample Box
             </h2>
             <p className="text-xs sm:text-sm text-zinc-400">
-              Deal directly with Director David Borg at Perth Metal Industries (Belmont WA). Email your window schedule to <strong className="text-white">sales@hoodee.com.au</strong> or configure a multi-window quote online now.
+              Deal directly with Director David Borg at Perth Metal Industries (19A Shields Crescent, Booragoon WA · <a href="tel:0493717553" className="text-[#f2c3aa] font-mono">0493 717 553</a>). Email your window schedule to <strong className="text-white">sales@hoodee.com.au</strong> or configure a multi-window quote online now.
             </p>
           </div>
           <div className="flex flex-wrap gap-3">

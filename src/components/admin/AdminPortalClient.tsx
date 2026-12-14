@@ -119,7 +119,7 @@ export default function AdminPortalClient({
           {[
             { id: 'projects', label: `Projects & Leads CRM (${projects.length})`, icon: FolderKanban },
             { id: 'analytics', label: 'Website Analytics', icon: BarChart3 },
-            { id: 'workshop-po', label: 'Belmont Workshop POs', icon: Wrench },
+            { id: 'workshop-po', label: 'Booragoon Workshop POs', icon: Wrench },
             { id: 'pricing', label: 'Pricing & Lead Times', icon: Sliders },
             { id: 'editor', label: 'Live Website Editor', icon: Edit3 },
           ].map((tab) => {
@@ -181,7 +181,7 @@ export default function AdminPortalClient({
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-zinc-900 text-white text-xs font-semibold hover:bg-zinc-700"
               >
                 <Printer className="w-4 h-4" />
-                Print / Save Belmont Workshop PO
+                Print / Save Booragoon Workshop PO
               </button>
             </div>
 
@@ -193,7 +193,7 @@ export default function AdminPortalClient({
                       HOODEE · WORKSHOP PO
                     </div>
                     <div className="text-xs text-zinc-500 mt-0.5">
-                      Perth Metal Industries · Belmont, WA · ABN 43 695 924 095
+                      Perth Metal Industries · 19A Shields Crescent, Booragoon WA · 0493 717 553 · ABN 43 695 924 095
                     </div>
                   </div>
                   <div className="text-right font-mono text-xs">
@@ -236,7 +236,7 @@ export default function AdminPortalClient({
               <div>
                 <h2 className="text-lg font-bold text-zinc-900">Live Pricing &amp; Production Timeline Controls</h2>
                 <p className="text-xs text-zinc-500 mt-0.5">
-                  Adjust aluminium rates, 6mm blade surcharge, and standard Belmont WA turnaround times.
+                  Adjust aluminium rates, 6mm blade surcharge, and standard Booragoon WA turnaround times.
                 </p>
               </div>
               {savedPricingToast && (

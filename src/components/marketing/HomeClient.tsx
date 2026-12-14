@@ -1155,18 +1155,18 @@ export default function HomeClient() {
               <div className="flex flex-wrap items-center gap-4">
                 <HoodeeBrandLogo className="h-14 sm:h-16" />
                 {(editMode ||
-                  getText('hero.originTitle', 'LOCALLY MADE IN PERTH · PERTH METAL INDUSTRIES').trim() ||
-                  getText('hero.originSub', "BELMONT, WESTERN AUSTRALIA · ARCHITECTS' CHOICE").trim()) && (
+                  getText('hero.originTitle', 'MADE IN BOORAGOON, WESTERN AUSTRALIA · PERTH METAL INDUSTRIES').trim() ||
+                  getText('hero.originSub', "19A SHIELDS CRESCENT, BOORAGOON WA · 0493 717 553").trim()) && (
                   <div className="border-l-2 border-[#d68c67] pl-4 space-y-0.5">
                     <EditableText
                       id="hero.originTitle"
-                      fallback="LOCALLY MADE IN PERTH · PERTH METAL INDUSTRIES"
+                      fallback="MADE IN BOORAGOON, WESTERN AUSTRALIA · PERTH METAL INDUSTRIES"
                       as="div"
                       className="text-sm sm:text-lg font-extrabold uppercase tracking-[0.18em] text-white leading-tight"
                     />
                     <EditableText
                       id="hero.originSub"
-                      fallback="BELMONT, WESTERN AUSTRALIA · ARCHITECTS' CHOICE"
+                      fallback="19A SHIELDS CRESCENT, BOORAGOON WA · 0493 717 553"
                       as="div"
                       className="text-xs sm:text-sm font-bold uppercase tracking-[0.22em] text-[#f2c3aa]"
                     />
@@ -1343,7 +1343,7 @@ export default function HomeClient() {
               Why Homeowners, Architects &amp; Builders Choose Hoodee
             </div>
             <span className="text-[11px] font-mono text-zinc-400">
-              DIRECT FROM THE MANUFACTURER · BELMONT WA
+              DIRECT FROM THE MANUFACTURER · BOORAGOON WA
             </span>
           </div>
 
@@ -1360,7 +1360,7 @@ export default function HomeClient() {
                 id="pillar1.body"
                 multiline
                 as="p"
-                fallback="Buy direct from our Belmont workshop with transparent online 3D quoting and the best pricing in Australia on architectural folded aluminium hoods."
+                fallback="Buy direct from our Booragoon WA workshop with transparent online 3D quoting and the best pricing in Australia on architectural folded aluminium hoods."
                 className="text-xs text-zinc-400 leading-relaxed"
               />
             </div>
@@ -1860,7 +1860,7 @@ export default function HomeClient() {
             <div className="space-y-2 max-w-2xl">
               <div className="text-[11px] uppercase tracking-[0.25em] text-[#d68c67] flex items-center gap-2">
                 <Clock className="w-3.5 h-3.5" />
-                <EditableText id="prod.eyebrow" fallback="Estimated Production Time · Made Locally in Belmont WA" />
+                <EditableText id="prod.eyebrow" fallback="Estimated Production Time · Made in Booragoon, Western Australia" />
               </div>
               <h2 className="text-3xl sm:text-4xl font-light text-white tracking-tight">
                 <EditableText id="prod.h2Part1" fallback="Fast, transparent turnaround." />{' '}
@@ -1938,7 +1938,7 @@ export default function HomeClient() {
               </div>
               <EditableText
                 id="prod.s2Title"
-                fallback="In-House Fabrication (Belmont WA)"
+                fallback="In-House Fabrication (Booragoon WA)"
                 as="h3"
                 className="text-xl font-semibold text-white"
               />
@@ -1946,7 +1946,7 @@ export default function HomeClient() {
                 id="prod.s2Body"
                 multiline
                 as="p"
-                fallback="Once drawings are approved, your hoods are CNC laser-cut, precision-folded in 3mm, 5mm, or 6mm marine-grade aluminium, pre-drilled for stainless fasteners, and dry-checked at our Belmont workshop."
+                fallback="Once drawings are approved, your hoods are CNC laser-cut, precision-folded in 3mm, 5mm, or 6mm marine-grade aluminium, pre-drilled for stainless fasteners, and dry-checked at our Booragoon workshop."
                 className="text-xs text-zinc-400 leading-relaxed"
               />
               <div className="pt-3 border-t border-white/10 text-[10px] font-mono text-zinc-300">
@@ -2305,7 +2305,7 @@ export default function HomeClient() {
                   id="spec.buildersBody"
                   multiline
                   as="p"
-                  fallback="Custom-matched to WA standard window schedules (Jason, Dowell, Bradnams) and LGS/timber frames. Flat-pack kits load inside modular homes during transport — zero wide-load overhang, reliable Belmont WA turnaround."
+                  fallback="Custom-matched to WA standard window schedules (Jason, Dowell, Bradnams) and LGS/timber frames. Flat-pack kits load inside modular homes during transport — zero wide-load overhang, reliable Booragoon WA turnaround."
                   className="text-xs text-zinc-300 leading-relaxed"
                 />
               </div>
@@ -2511,7 +2511,7 @@ export default function HomeClient() {
             </div>
             <div className="inline-flex items-center gap-2 border border-white/15 bg-[#14171d] px-4 py-2.5 text-xs font-mono text-zinc-200">
               <Truck className="w-4 h-4 text-[#e69a74]" />
-              Dispatched Direct from Belmont, WA 6104
+              HEADQUARTERS OFFICE · 19A Shields Crescent, Booragoon WA
             </div>
           </div>
 
@@ -2531,7 +2531,7 @@ export default function HomeClient() {
                   />
                 </div>
                 <span className="px-2.5 py-1 text-[10px] font-mono bg-[#b8643c]/25 text-[#f2c3aa] border border-[#d68c67]/40">
-                  BELMONT HQ
+                  BOORAGOON HQ
                 </span>
               </div>
 
@@ -2687,22 +2687,22 @@ export default function HomeClient() {
                 id="founder.quote2"
                 multiline
                 as="p"
-                fallback="“At Hoodee, we’re looking to revolutionise the window hood space — offering ready-made, easy-to-install architectural sun protection at the best pricing in Australia, fabricated locally to the highest standard right here in Belmont, WA while keeping high-end design at the forefront.”"
+                fallback="“At Hoodee, we’re looking to revolutionise the window hood space — offering ready-made, easy-to-install architectural sun protection at the best pricing in Australia, fabricated locally to the highest standard right here in Booragoon, Western Australia while keeping high-end design at the forefront.”"
                 className="text-xs sm:text-sm text-zinc-400 leading-relaxed"
               />
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-white/10 text-xs">
                 <div>
-                  <div className="text-[10px] uppercase tracking-[0.18em] text-zinc-500">Experience</div>
-                  <div className="text-zinc-100 font-medium mt-1">20+ Years WA Industry</div>
+                  <div className="text-[10px] uppercase tracking-[0.18em] text-zinc-500">Headquarters Office</div>
+                  <div className="text-zinc-100 font-medium mt-1">19A Shields Crescent, Booragoon WA</div>
                 </div>
                 <div>
-                  <div className="text-[10px] uppercase tracking-[0.18em] text-zinc-500">Workshop</div>
-                  <div className="text-zinc-100 font-medium mt-1">Belmont, Perth WA</div>
+                  <div className="text-[10px] uppercase tracking-[0.18em] text-zinc-500">Direct Phone</div>
+                  <a href="tel:0493717553" className="text-[#f2c3aa] hover:text-white font-mono font-semibold mt-1 block">0493 717 553</a>
                 </div>
                 <div>
-                  <div className="text-[10px] uppercase tracking-[0.18em] text-zinc-500">Direct Contact</div>
-                  <div className="text-zinc-100 font-medium mt-1">sales@hoodee.com.au</div>
+                  <div className="text-[10px] uppercase tracking-[0.18em] text-zinc-500">Direct Email</div>
+                  <a href="mailto:sales@hoodee.com.au" className="text-zinc-100 hover:text-[#f2c3aa] font-medium mt-1 block">sales@hoodee.com.au</a>
                 </div>
                 <div>
                   <div className="text-[10px] uppercase tracking-[0.18em] text-zinc-500">Fabricator</div>
@@ -2968,13 +2968,15 @@ export default function HomeClient() {
               className="h-8 w-auto rounded border border-white/10"
             />
             <span>
-              <strong className="text-white tracking-[0.2em] uppercase">HOODEE</strong> · Fabricated
-              in Belmont, Western Australia by Perth Metal Industries ·{' '}
+              <strong className="text-white tracking-[0.2em] uppercase">HOODEE</strong> · Made in
+              Booragoon, Western Australia by Perth Metal Industries ·{' '}
+              <span className="text-zinc-300">HEADQUARTERS OFFICE: 19A Shields Crescent, Booragoon WA</span> ·{' '}
               <span className="font-mono">ABN 43 695 924 095</span>
             </span>
           </div>
-          <div className="flex items-center gap-5">
-            <span>sales@hoodee.com.au</span>
+          <div className="flex flex-wrap items-center gap-5">
+            <a href="tel:0493717553" className="text-[#f2c3aa] hover:text-white font-mono font-semibold">0493 717 553</a>
+            <a href="mailto:sales@hoodee.com.au" className="text-zinc-300 hover:text-white">sales@hoodee.com.au</a>
             <Link href="/admin" className="text-[#e69a74] hover:text-white font-medium no-print">
               ← Return to Owner Portal (/admin)
             </Link>
@@ -3425,8 +3427,8 @@ export default function HomeClient() {
                   </div>
                 </div>
                 <div className="text-right text-[11px] font-mono text-zinc-600">
-                  <div>PERTH METAL INDUSTRIES · BELMONT WA</div>
-                  <div>ABN 43 695 924 095 · sales@hoodee.com.au</div>
+                  <div>PERTH METAL INDUSTRIES · 19A SHIELDS CRESCENT, BOORAGOON WA</div>
+                  <div>0493 717 553 · ABN 43 695 924 095 · sales@hoodee.com.au</div>
                 </div>
               </div>
 
