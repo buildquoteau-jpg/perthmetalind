@@ -885,13 +885,13 @@ export default function HomeClient() {
     'explore-pages': (
       <section className="py-16 sm:py-20 bg-[#101215]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-8">
-          <div className="space-y-1.5">
-            <div className="text-[11px] font-mono uppercase tracking-[0.22em] text-[#e69a74]">
-              Explore Hoodee
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-light text-white">
-              Everything you need — <span className="font-semibold">in its own clean space.</span>
-            </h2>
+          <div className="space-y-1">
+            <EditableText
+              id="explore.title"
+              fallback="Explore Hoodee"
+              as="h2"
+              className="text-xs font-mono uppercase tracking-[0.22em] text-[#e69a74] font-semibold"
+            />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
