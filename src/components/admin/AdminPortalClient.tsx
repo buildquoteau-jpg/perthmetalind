@@ -23,6 +23,7 @@ interface AdminPortalClientProps {
   initialProjects: ProjectLead[]
   initialMode: string
   initialAnalytics: WebsiteAnalyticsSummary
+  authenticatedEmail?: string | null
 }
 
 type AdminTab = 'projects' | 'analytics' | 'workshop-po' | 'pricing' | 'editor'
@@ -31,6 +32,7 @@ export default function AdminPortalClient({
   initialProjects,
   initialMode,
   initialAnalytics,
+  authenticatedEmail,
 }: AdminPortalClientProps) {
   const [activeTab, setActiveTab] = useState<AdminTab>('projects')
   const [projects, setProjects] = useState<ProjectLead[]>(initialProjects)
@@ -90,6 +92,11 @@ export default function AdminPortalClient({
           </div>
 
           <div className="flex items-center gap-2">
+            {authenticatedEmail && (
+              <span className="hidden md:inline-flex items-center gap-1 text-[11px] font-mono px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                ✓ {authenticatedEmail}
+              </span>
+            )}
             <button
               type="button"
               onClick={refreshData}

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import AdminPortalClient from '@/components/admin/AdminPortalClient'
+import { getCloudflareAccessUser } from '@/server/cloudflare/access'
 import { getAnalyticsSummary, listProjects } from '@/server/repos/projectsRepo'
 
 export const dynamic = 'force-dynamic'
@@ -10,9 +11,10 @@ export const metadata: Metadata = {
 }
 
 export default async function AdminPage() {
-  const [{ projects, mode }, analytics] = await Promise.all([
+  const [{ projects, mode }, analytics, accessUser] = await Promise.all([
     listProjects(),
     getAnalyticsSummary(),
+    getCloudflareAccessUser(),
   ])
 
   return (
@@ -20,6 +22,7 @@ export default async function AdminPage() {
       initialProjects={projects}
       initialMode={mode}
       initialAnalytics={analytics}
+      authenticatedEmail={accessUser.email}
     />
   )
 }

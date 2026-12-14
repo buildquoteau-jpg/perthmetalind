@@ -9,7 +9,7 @@ import type {
   WebsiteAnalyticsSummary,
 } from '@/domain/types'
 import { LEAD_SOURCE_META, PROJECT_STATUS_META, calculateProductionTimeline } from '@/domain/crm/workflows'
-import { createSupabaseAdminClient } from '../supabase/server'
+import { getD1Database, type D1DatabaseLike } from '../cloudflare/d1'
 
 const DATA_DIR = process.env.VERCEL
   ? path.join(os.tmpdir(), 'hoodee-web-data')
@@ -273,6 +273,160 @@ const SEED_PROJECTS: ProjectLead[] = [
   },
 ]
 
+function parseJsonArray<T>(raw: unknown): T[] {
+  if (Array.isArray(raw)) return raw as T[]
+  if (typeof raw !== 'string' || !raw) return []
+  try {
+    const parsed = JSON.parse(raw)
+    return Array.isArray(parsed) ? (parsed as T[]) : []
+  } catch {
+    return []
+  }
+}
+
+function mapD1RowToProject(r: Record<string, unknown>): ProjectLead {
+  return {
+    id: String(r.id),
+    referenceCode: String(r.reference_code),
+    clientName: String(r.client_name),
+    companyName: r.company_name ? String(r.company_name) : undefined,
+    email: r.email ? String(r.email) : undefined,
+    phone: r.phone ? String(r.phone) : undefined,
+    whatsappNumber: r.whatsapp_number ? String(r.whatsapp_number) : undefined,
+    siteAddress: r.site_address ? String(r.site_address) : undefined,
+    suburbState: String(r.suburb_state || 'Perth, WA'),
+    postcode: r.postcode ? String(r.postcode) : undefined,
+    leadSource: r.lead_source as ProjectLead['leadSource'],
+    enquiryType: r.enquiry_type as ProjectLead['enquiryType'],
+    status: r.status as ProjectLead['status'],
+    priority: r.priority as ProjectLead['priority'],
+    windowCount: Number(r.window_count || 1),
+    profileSummary: String(r.profile_summary || ''),
+    finishSummary: String(r.finish_summary || ''),
+    estimatedTotalAud: Number(r.estimated_total_aud || 0),
+    depositPaidAud: Number(r.deposit_paid_aud || 0),
+    stripeCheckoutSessionId: r.stripe_checkout_session_id ? String(r.stripe_checkout_session_id) : undefined,
+    xeroInvoiceId: r.xero_invoice_id ? String(r.xero_invoice_id) : undefined,
+    nextAction: String(r.next_action || ''),
+    nextActionDue: r.next_action_due ? String(r.next_action_due) : undefined,
+    enquiryDate: String(r.enquiry_date || '').slice(0, 10),
+    quoteSentDate: r.quote_sent_date ? String(r.quote_sent_date) : undefined,
+    depositPaidDate: r.deposit_paid_date ? String(r.deposit_paid_date) : undefined,
+    shopDrawingsDue: r.shop_drawings_due ? String(r.shop_drawings_due) : undefined,
+    fabricationDue: r.fabrication_due ? String(r.fabrication_due) : undefined,
+    powderCoatDue: r.powder_coat_due ? String(r.powder_coat_due) : undefined,
+    targetDispatchDate: r.target_dispatch_date ? String(r.target_dispatch_date) : undefined,
+    lastContactedAt: r.last_contacted_at ? String(r.last_contacted_at) : undefined,
+    referredBy: r.referred_by ? String(r.referred_by) : undefined,
+    notes: r.notes ? String(r.notes) : undefined,
+    attachments: parseJsonArray<LeadAttachment>(r.attachments_json),
+    messages: parseJsonArray<LeadMessage>(r.messages_json),
+    activityLog: parseJsonArray<ProjectLead['activityLog'][number]>(r.activity_log_json),
+    createdAt: String(r.created_at),
+    updatedAt: String(r.updated_at),
+  }
+}
+
+function buildUpsertProjectStatement(db: D1DatabaseLike, p: ProjectLead) {
+  return db
+    .prepare(
+      `INSERT INTO projects (
+        id, reference_code, client_name, company_name, email, phone, whatsapp_number,
+        site_address, suburb_state, postcode, lead_source, enquiry_type, status, priority,
+        window_count, profile_summary, finish_summary, estimated_total_aud, deposit_paid_aud,
+        stripe_checkout_session_id, xero_invoice_id, next_action, next_action_due,
+        enquiry_date, quote_sent_date, deposit_paid_date, shop_drawings_due, fabrication_due,
+        powder_coat_due, target_dispatch_date, last_contacted_at, referred_by, notes,
+        attachments_json, messages_json, activity_log_json, created_at, updated_at
+      ) VALUES (
+        ?, ?, ?, ?, ?, ?, ?,
+        ?, ?, ?, ?, ?, ?, ?,
+        ?, ?, ?, ?, ?,
+        ?, ?, ?, ?,
+        ?, ?, ?, ?, ?,
+        ?, ?, ?, ?, ?,
+        ?, ?, ?, ?, ?
+      )
+      ON CONFLICT(id) DO UPDATE SET
+        reference_code = excluded.reference_code,
+        client_name = excluded.client_name,
+        company_name = excluded.company_name,
+        email = excluded.email,
+        phone = excluded.phone,
+        whatsapp_number = excluded.whatsapp_number,
+        site_address = excluded.site_address,
+        suburb_state = excluded.suburb_state,
+        postcode = excluded.postcode,
+        lead_source = excluded.lead_source,
+        enquiry_type = excluded.enquiry_type,
+        status = excluded.status,
+        priority = excluded.priority,
+        window_count = excluded.window_count,
+        profile_summary = excluded.profile_summary,
+        finish_summary = excluded.finish_summary,
+        estimated_total_aud = excluded.estimated_total_aud,
+        deposit_paid_aud = excluded.deposit_paid_aud,
+        stripe_checkout_session_id = excluded.stripe_checkout_session_id,
+        xero_invoice_id = excluded.xero_invoice_id,
+        next_action = excluded.next_action,
+        next_action_due = excluded.next_action_due,
+        enquiry_date = excluded.enquiry_date,
+        quote_sent_date = excluded.quote_sent_date,
+        deposit_paid_date = excluded.deposit_paid_date,
+        shop_drawings_due = excluded.shop_drawings_due,
+        fabrication_due = excluded.fabrication_due,
+        powder_coat_due = excluded.powder_coat_due,
+        target_dispatch_date = excluded.target_dispatch_date,
+        last_contacted_at = excluded.last_contacted_at,
+        referred_by = excluded.referred_by,
+        notes = excluded.notes,
+        attachments_json = excluded.attachments_json,
+        messages_json = excluded.messages_json,
+        activity_log_json = excluded.activity_log_json,
+        updated_at = excluded.updated_at`
+    )
+    .bind(
+      p.id,
+      p.referenceCode,
+      p.clientName,
+      p.companyName ?? null,
+      p.email ?? null,
+      p.phone ?? null,
+      p.whatsappNumber ?? null,
+      p.siteAddress ?? null,
+      p.suburbState,
+      p.postcode ?? null,
+      p.leadSource,
+      p.enquiryType,
+      p.status,
+      p.priority,
+      p.windowCount,
+      p.profileSummary,
+      p.finishSummary,
+      p.estimatedTotalAud,
+      p.depositPaidAud,
+      p.stripeCheckoutSessionId ?? null,
+      p.xeroInvoiceId ?? null,
+      p.nextAction,
+      p.nextActionDue ?? null,
+      p.enquiryDate,
+      p.quoteSentDate ?? null,
+      p.depositPaidDate ?? null,
+      p.shopDrawingsDue ?? null,
+      p.fabricationDue ?? null,
+      p.powderCoatDue ?? null,
+      p.targetDispatchDate ?? null,
+      p.lastContactedAt ?? null,
+      p.referredBy ?? null,
+      p.notes ?? null,
+      JSON.stringify(p.attachments || []),
+      JSON.stringify(p.messages || []),
+      JSON.stringify(p.activityLog || []),
+      p.createdAt,
+      p.updatedAt
+    )
+}
+
 async function readLocalProjects(): Promise<ProjectLead[]> {
   try {
     const raw = await fs.readFile(PROJECTS_FILE, 'utf-8')
@@ -291,55 +445,29 @@ async function writeLocalProjects(items: ProjectLead[]): Promise<void> {
   await fs.writeFile(PROJECTS_FILE, JSON.stringify(items, null, 2), 'utf-8')
 }
 
-export async function listProjects(): Promise<{ projects: ProjectLead[]; mode: 'supabase' | 'local-dev' }> {
-  const sb = createSupabaseAdminClient()
-  if (sb) {
-    const { data, error } = await sb
-      .from('projects')
-      .select('*')
-      .order('created_at', { ascending: false })
-    if (!error && Array.isArray(data)) {
-      const mapped: ProjectLead[] = data.map((r) => ({
-        id: String(r.id),
-        referenceCode: String(r.reference_code),
-        clientName: String(r.client_name),
-        companyName: r.company_name || undefined,
-        email: r.email || undefined,
-        phone: r.phone || undefined,
-        whatsappNumber: r.whatsapp_number || undefined,
-        suburbState: String(r.suburb_state || 'Perth, WA'),
-        postcode: r.postcode || undefined,
-        leadSource: r.lead_source,
-        enquiryType: r.enquiry_type,
-        status: r.status,
-        priority: r.priority,
-        windowCount: Number(r.window_count || 1),
-        profileSummary: String(r.profile_summary || ''),
-        finishSummary: String(r.finish_summary || ''),
-        estimatedTotalAud: Math.round(Number(r.estimated_total_cents || 0) / 100),
-        depositPaidAud: Math.round(Number(r.deposit_paid_cents || 0) / 100),
-        stripeCheckoutSessionId: r.stripe_checkout_session_id || undefined,
-        xeroInvoiceId: r.xero_invoice_id || undefined,
-        nextAction: String(r.next_action || ''),
-        nextActionDue: r.next_action_due || undefined,
-        enquiryDate: String(r.enquiry_date || '').slice(0, 10),
-        quoteSentDate: r.quote_sent_date || undefined,
-        depositPaidDate: r.deposit_paid_date || undefined,
-        shopDrawingsDue: r.shop_drawings_due || undefined,
-        fabricationDue: r.fabrication_due || undefined,
-        powderCoatDue: r.powder_coat_due || undefined,
-        targetDispatchDate: r.target_dispatch_date || undefined,
-        lastContactedAt: r.last_contacted_at || undefined,
-        referredBy: r.referred_by || undefined,
-        notes: r.notes || undefined,
-        attachments: Array.isArray(r.attachments) ? r.attachments : [],
-        messages: Array.isArray(r.messages) ? r.messages : [],
-        activityLog: Array.isArray(r.activity_log) ? r.activity_log : [],
-        createdAt: String(r.created_at),
-        updatedAt: String(r.updated_at),
-      }))
-      return { projects: mapped, mode: 'supabase' }
+export async function listProjects(): Promise<{ projects: ProjectLead[]; mode: 'cloudflare-d1' | 'local-dev' }> {
+  const db = await getD1Database()
+  if (db) {
+    const res = await db
+      .prepare('SELECT * FROM projects ORDER BY created_at DESC')
+      .all<Record<string, unknown>>()
+    const rows = res.results || []
+
+    if (rows.length === 0) {
+      // Seed demo cards only once on a brand-new database
+      const seededFlag = await db
+        .prepare("SELECT value FROM app_meta WHERE key = 'projects_seeded'")
+        .first<{ value: string }>()
+      if (!seededFlag) {
+        await db.batch([
+          ...SEED_PROJECTS.map((p) => buildUpsertProjectStatement(db, p)),
+          db.prepare("INSERT OR REPLACE INTO app_meta (key, value) VALUES ('projects_seeded', '1')"),
+        ])
+        return { projects: SEED_PROJECTS, mode: 'cloudflare-d1' }
+      }
     }
+
+    return { projects: rows.map(mapD1RowToProject), mode: 'cloudflare-d1' }
   }
 
   const projects = await readLocalProjects()
@@ -397,6 +525,12 @@ export async function createProject(
     ],
     createdAt: now,
     updatedAt: now,
+  }
+
+  const db = await getD1Database()
+  if (db) {
+    await buildUpsertProjectStatement(db, created).run()
+    return created
   }
 
   const next = [created, ...projects]
@@ -482,6 +616,12 @@ export async function updateProject(
     updatedAt: now,
   }
 
+  const db = await getD1Database()
+  if (db) {
+    await buildUpsertProjectStatement(db, updated).run()
+    return updated
+  }
+
   const next = [...projects]
   next[idx] = updated
   await writeLocalProjects(next)
@@ -489,6 +629,12 @@ export async function updateProject(
 }
 
 export async function deleteProject(id: string): Promise<boolean> {
+  const db = await getD1Database()
+  if (db) {
+    const res = await db.prepare('DELETE FROM projects WHERE id = ?').bind(id).run()
+    return (res.meta?.changes ?? 0) > 0
+  }
+
   const { projects } = await listProjects()
   const filtered = projects.filter((p) => p.id !== id)
   if (filtered.length === projects.length) return false
@@ -497,6 +643,19 @@ export async function deleteProject(id: string): Promise<boolean> {
 }
 
 export async function getCmsConfig(): Promise<TeaserEditConfig | null> {
+  const db = await getD1Database()
+  if (db) {
+    const row = await db
+      .prepare("SELECT config_json FROM cms_config WHERE id = 'live'")
+      .first<{ config_json: string }>()
+    if (!row?.config_json) return null
+    try {
+      return JSON.parse(row.config_json) as TeaserEditConfig
+    } catch {
+      return null
+    }
+  }
+
   try {
     const raw = await fs.readFile(CMS_FILE, 'utf-8')
     return JSON.parse(raw) as TeaserEditConfig
@@ -506,6 +665,27 @@ export async function getCmsConfig(): Promise<TeaserEditConfig | null> {
 }
 
 export async function saveCmsConfig(config: TeaserEditConfig | null): Promise<TeaserEditConfig | null> {
+  const db = await getD1Database()
+  if (db) {
+    if (!config) {
+      await db.prepare("DELETE FROM cms_config WHERE id = 'live'").run()
+      return null
+    }
+    const now = config.updatedAt || new Date().toISOString()
+    await db
+      .prepare(
+        `INSERT INTO cms_config (id, config_json, updated_at, updated_by)
+         VALUES ('live', ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+           config_json = excluded.config_json,
+           updated_at = excluded.updated_at,
+           updated_by = excluded.updated_by`
+      )
+      .bind(JSON.stringify(config), now, config.updatedBy || 'David / Melia')
+      .run()
+    return config
+  }
+
   await fs.mkdir(DATA_DIR, { recursive: true })
   if (!config) {
     await fs.unlink(CMS_FILE).catch(() => {})
@@ -521,6 +701,25 @@ export async function recordAnalyticsEvent(event: {
   deviceType?: string
   meta?: Record<string, unknown>
 }) {
+  const now = new Date().toISOString()
+  const db = await getD1Database()
+  if (db) {
+    await db
+      .prepare(
+        `INSERT INTO analytics_events (event_type, path, device_type, meta_json, created_at)
+         VALUES (?, ?, ?, ?, ?)`
+      )
+      .bind(
+        event.eventType,
+        event.path,
+        event.deviceType || null,
+        JSON.stringify(event.meta || {}),
+        now
+      )
+      .run()
+    return
+  }
+
   await fs.mkdir(DATA_DIR, { recursive: true })
   let list: unknown[] = []
   try {
@@ -529,7 +728,7 @@ export async function recordAnalyticsEvent(event: {
   } catch {
     list = []
   }
-  list.unshift({ ...event, at: new Date().toISOString() })
+  list.unshift({ ...event, at: now })
   await fs.writeFile(ANALYTICS_FILE, JSON.stringify(list.slice(0, 500), null, 2), 'utf-8')
 }
 
