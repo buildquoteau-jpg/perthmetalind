@@ -3073,6 +3073,8 @@ export default function HomeClient() {
           <div className="flex flex-wrap items-center gap-5">
             <a href="tel:0493717553" className="text-[#f2c3aa] hover:text-white font-mono font-semibold">0493 717 553</a>
             <a href="mailto:sales@hoodee.com.au" className="text-zinc-300 hover:text-white">sales@hoodee.com.au</a>
+            <Link href="/privacy" className="text-zinc-400 hover:text-white transition">Privacy Policy</Link>
+            <Link href="/terms" className="text-zinc-400 hover:text-white transition">Terms &amp; Warranty</Link>
           </div>
         </div>
       </footer>

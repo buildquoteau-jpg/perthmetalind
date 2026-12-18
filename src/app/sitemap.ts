@@ -8,5 +8,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/configure`, lastModified: now, changeFrequency: 'weekly', priority: 0.95 },
     { url: `${base}/sun-calculator`, lastModified: now, changeFrequency: 'monthly', priority: 0.85 },
     { url: `${base}/trade`, lastModified: now, changeFrequency: 'monthly', priority: 0.85 },
+    { url: `${base}/privacy`, lastModified: now, changeFrequency: 'yearly', priority: 0.4 },
+    { url: `${base}/terms`, lastModified: now, changeFrequency: 'yearly', priority: 0.4 },
   ]
 }
