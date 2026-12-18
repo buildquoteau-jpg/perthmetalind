@@ -71,9 +71,20 @@ const MEDIA = {
   vault04: '/media/gallery/real_vault_04.avif',
   vault05: '/media/gallery/real_vault_05.avif',
   vault06: '/media/gallery/real_vault_06.avif',
+  // David's featured architectural photography (Brainstorm Dec 2026)
+  davidHeroRight: '/media/david_site/01_hero_right.jpg',
+  davidSection2: '/media/david_site/02_section_2.jpg',
+  davidSection3: '/media/david_site/03_section_3.jpg',
+  davidSection4: '/media/david_site/04_section_4.jpg',
+  davidJHoodS5: '/media/david_site/05_j_hood_s5.jpg',
 }
 
 const BUILTIN_PICKER_MEDIA = [
+  { label: 'Coastal Cabin Surfmist Box (Hero)', url: MEDIA.davidHeroRight },
+  { label: 'Dark Timber Bush Corner Hood', url: MEDIA.davidSection2 },
+  { label: 'Poolside Sage Box Hood', url: MEDIA.davidSection3 },
+  { label: 'Rural Colorbond Monument U-Hood', url: MEDIA.davidSection4 },
+  { label: 'Timber & Concrete Matte Black J-Hood', url: MEDIA.davidJHoodS5 },
   { label: 'Corten Concrete Hero', url: MEDIA.heroCortenBox },
   { label: 'Wide Commercial Chamfer', url: MEDIA.commercialChamferWide },
   { label: 'Rural Colorbond Bronze U-Hood', url: MEDIA.claddingBronzeU },
@@ -286,34 +297,34 @@ const GALLERY_PHOTOS = [
   },
   {
     id: 'gal-02',
-    title: 'Multi-Window Colorbond Rural Build',
+    title: 'Timber Bushland Residence',
     location: 'South West · WA',
-    profile: 'U-Hood · Bronze Powder Coat · Laser-Cut HOODEE Mark',
-    image: MEDIA.claddingBronzeU,
+    profile: 'Corner Box / L-Hood · Monument Matt on Dark Timber',
+    image: MEDIA.davidSection2,
     span: 'md:col-span-5',
   },
   {
     id: 'gal-03',
-    title: 'Architectural Dark Cladding Box Shrouds',
-    location: 'Perth Commercial · WA',
-    profile: 'B-Hood · 4-Sided Matte Black Box',
-    image: MEDIA.boxDarkFacade,
+    title: 'Poolside Timber & Concrete Box Hood',
+    location: 'WA Bushland · Coastal',
+    profile: 'B-Hood · 4-Sided Pale Eucalypt Box Shroud',
+    image: MEDIA.davidSection3,
     span: 'md:col-span-4',
   },
   {
     id: 'gal-04',
-    title: 'Pre-Cladding Steel Stud Installation',
-    location: 'WA Commercial / Modular Build',
-    profile: 'B-Hood · Pre-Fixed Direct to LGS Framing (FIX-04)',
-    image: MEDIA.precladdingLgsBox,
+    title: 'Rural Colorbond Pavilion Build',
+    location: 'WA Regional / Country',
+    profile: 'U-Hood · Monument Matt on Corrugated Cladding',
+    image: MEDIA.davidSection4,
     span: 'md:col-span-4',
   },
   {
     id: 'gal-05',
-    title: 'Coastal Upper-Storey J-Hood',
-    location: 'City Beach · WA',
-    profile: 'J-Hood · Satin Black 40mm Front Fold on Render',
-    image: MEDIA.coastalJHood,
+    title: 'Timber & Concrete Architectural J-Hood',
+    location: 'Perth Metro · WA',
+    profile: 'J-Hood · Matte Black Top-Blade Eyebrow',
+    image: MEDIA.davidJHoodS5,
     span: 'md:col-span-4',
   },
   {
@@ -410,6 +421,38 @@ const GALLERY_PHOTOS = [
     location: 'WA Project Vault',
     profile: 'Real Hoodee / PMI Metalwork',
     image: MEDIA.vault06,
+    span: 'md:col-span-3',
+  },
+  {
+    id: 'gal-18',
+    title: 'Multi-Window Colorbond Rural Build',
+    location: 'South West · WA',
+    profile: 'U-Hood · Bronze Powder Coat · Laser-Cut HOODEE Mark',
+    image: MEDIA.claddingBronzeU,
+    span: 'md:col-span-3',
+  },
+  {
+    id: 'gal-19',
+    title: 'Architectural Dark Cladding Box Shrouds',
+    location: 'Perth Commercial · WA',
+    profile: 'B-Hood · 4-Sided Matte Black Box',
+    image: MEDIA.boxDarkFacade,
+    span: 'md:col-span-3',
+  },
+  {
+    id: 'gal-20',
+    title: 'Pre-Cladding Steel Stud Installation',
+    location: 'WA Commercial / Modular Build',
+    profile: 'B-Hood · Pre-Fixed Direct to LGS Framing (FIX-04)',
+    image: MEDIA.precladdingLgsBox,
+    span: 'md:col-span-3',
+  },
+  {
+    id: 'gal-21',
+    title: 'Coastal Upper-Storey J-Hood',
+    location: 'City Beach · WA',
+    profile: 'J-Hood · Satin Black 40mm Front Fold on Render',
+    image: MEDIA.coastalJHood,
     span: 'md:col-span-3',
   },
 ]
@@ -1170,8 +1213,9 @@ export default function HomeClient() {
         <div className="absolute inset-0 bg-gradient-to-t from-[#0b0c0e] via-[#0b0c0e]/60 to-[#0b0c0e]/35 pointer-events-none" />
         <div className="absolute inset-0 bg-gradient-to-r from-[#0b0c0e]/90 via-[#0b0c0e]/45 to-transparent pointer-events-none" />
 
-        <div className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 pt-20 pb-14 space-y-10">
-          <div className="max-w-2xl space-y-5">
+        <div className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 pt-16 sm:pt-20 pb-14 space-y-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          <div className="lg:col-span-7 space-y-5">
             {/* Bold Australian Made Lockup + David's 5 Core Value Highlights */}
             <div className="space-y-4">
               <div className="flex flex-wrap items-center gap-4">
@@ -1248,6 +1292,34 @@ export default function HomeClient() {
                 <EditableText id="hero.ctaSecondary" fallback="Sun & Depth Calculator" />
               </Link>
             </div>
+          </div>
+
+          {/* Right-hand Featured Architectural Photo (David's Coastal Box-Hood Showcase) */}
+          <div className="lg:col-span-5">
+            <div className="relative group overflow-hidden border border-white/20 bg-[#111317] shadow-2xl">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={getImg('hero.featureRight', MEDIA.davidHeroRight)}
+                alt="Hoodee coastal architectural Surfmist Box-Hood on corrugated residence overlooking WA ocean"
+                className="w-full aspect-[4/3] object-cover object-center"
+              />
+              <EditableImageOverlay
+                id="hero.featureRight"
+                label="Hero Right Feature Photo"
+                currentUrl={getImg('hero.featureRight', MEDIA.davidHeroRight)}
+              />
+              <div className="bg-[#0b0c0e]/90 border-t border-white/10 px-4 py-2.5 flex items-center justify-between gap-2 text-[11px]">
+                <EditableText
+                  id="hero.featureCaption"
+                  fallback="Surfmist Box-Hood · Coastal Corrugated Residence"
+                  className="text-zinc-200 font-medium"
+                />
+                <span className="font-mono text-[10px] uppercase tracking-wider text-[#e69a74] shrink-0">
+                  WA Coastal
+                </span>
+              </div>
+            </div>
+          </div>
           </div>
 
           {/* Engineering Spec Strip (Editable & One-Click Hideable in Edit Mode!) */}
@@ -2352,7 +2424,7 @@ export default function HomeClient() {
             <div className="space-y-2">
               <div className="text-[11px] uppercase tracking-[0.25em] text-[#d68c67] flex items-center gap-2">
                 <Images className="w-3.5 h-3.5" />
-                Real Installations &amp; Project Vault ({GALLERY_PHOTOS.length} Photos)
+                Real Installations &amp; Project Vault
               </div>
               <h2 className="text-3xl sm:text-4xl font-light text-white">
                 <EditableText id="proj.h2Part1" fallback="Built for Australian light." />{' '}
