@@ -4,6 +4,11 @@ import './globals.css'
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://hoodee.com.au'),
+  icons: {
+    icon: '/favicon.svg',
+    shortcut: '/favicon.svg',
+    apple: '/favicon.svg',
+  },
   title: {
     default: 'Hoodee | Architectural Aluminium Sun Hoods · Made in Booragoon, WA',
     template: '%s | Hoodee Australia',
