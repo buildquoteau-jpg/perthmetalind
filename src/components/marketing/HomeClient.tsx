@@ -578,7 +578,8 @@ export default function HomeClient() {
   const [showVideoUrlModal, setShowVideoUrlModal] = useState(false)
   const [videoUrlDraft, setVideoUrlDraft] = useState('')
 
-  // Live Click-to-Edit Website Mode state (persisted in Neon Postgres via /api/teaser-config)
+  // Live Click-to-Edit Website Mode state (only shown when opened via /?edit=1 from /admin)
+  const [showAdminRibbon, setShowAdminRibbon] = useState(false)
   const [editMode, setEditMode] = useState(false)
   const [texts, setTexts] = useState<Record<string, string>>({})
   const [images, setImages] = useState<Record<string, string>>({})
@@ -600,6 +601,16 @@ export default function HomeClient() {
   const [imageUrlDraft, setImageUrlDraft] = useState('')
   const [uploadingImage, setUploadingImage] = useState(false)
   const [vaultOptions, setVaultOptions] = useState<VaultImageOption[]>(BUILTIN_PICKER_MEDIA)
+
+  // Activate Edit Website Mode ribbon only when launched from /admin via /?edit=1
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('edit') === '1') {
+      setShowAdminRibbon(true)
+      setEditMode(true)
+    }
+  }, [])
 
   // Load saved live edits on mount
   useEffect(() => {
@@ -831,7 +842,9 @@ export default function HomeClient() {
       form.append('mode', 'screenshot')
       const res = await fetch('/api/projects/upload', { method: 'POST', body: form })
       const data = await res.json()
-      if (res.ok && (data?.url || data?.attachment?.url)) {
+      if (res.status === 401) {
+        alert('Please sign in at hoodee.com.au/admin first, then upload your photo again.')
+      } else if (res.ok && (data?.url || data?.attachment?.url)) {
         applyPickedImage(data.url || data.attachment.url)
         setSaveToast('Photo uploaded — click "Save Live Changes" to publish!')
         setTimeout(() => setSaveToast(null), 4000)
@@ -887,6 +900,10 @@ export default function HomeClient() {
           updatedBy: 'David / Melia',
         }),
       })
+      if (res.status === 401) {
+        alert('Please sign in at hoodee.com.au/admin first, then click Save Live Changes again.')
+        return
+      }
       if (!res.ok) throw new Error('Save failed')
       setDirty(false)
       setSaveToast('Saved live! Everyone sees your updates now.')
@@ -902,11 +919,16 @@ export default function HomeClient() {
     if (!window.confirm('Reset all text, photo, and section edits back to default?')) return
     setSaving(true)
     try {
-      await fetch('/api/cms', {
+      const res = await fetch('/api/cms', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ reset: true }),
       })
+      if (res.status === 401) {
+        alert('Please sign in at hoodee.com.au/admin first, then try Reset again.')
+        return
+      }
+      if (!res.ok) throw new Error('Reset failed')
       setTexts({})
       setImages({})
       setSectionOrder(DEFAULT_SECTION_ORDER)
@@ -2776,14 +2798,15 @@ export default function HomeClient() {
     >
       <div className="min-h-screen bg-[#0b0c0e] text-[#f3f3f1] selection:bg-[#b8643c] selection:text-white">
       {/* ============================================================
-          CONCEPT TEASER & LIVE CLICK-TO-EDIT RIBBON
+          LIVE CLICK-TO-EDIT RIBBON (ONLY SHOWN WHEN OPENED VIA /?edit=1 FROM /admin)
       ============================================================ */}
+      {(showAdminRibbon || editMode) && (
       <div className="no-print sticky top-0 z-50 bg-[#14161a]/95 backdrop-blur-md border-b border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 min-h-10 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
           <div className="flex flex-wrap items-center gap-2.5 text-zinc-300">
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#b8643c]/25 text-[#e69a74] border border-[#b8643c]/40 font-semibold uppercase tracking-wider text-[10px]">
               <Sparkles className="w-3 h-3" />
-              Hoodee Production
+              Hoodee Editor
             </span>
             <button
               type="button"
@@ -2879,11 +2902,12 @@ export default function HomeClient() {
           </div>
         )}
       </div>
+      )}
 
       {/* ============================================================
           ARCHITECTURAL NAVIGATION BAR (WITH MOBILE MENU!)
       ============================================================ */}
-      <header className="no-print sticky top-10 z-40 bg-[#0b0c0e]/92 backdrop-blur-md border-b border-white/10">
+      <header className={`no-print sticky ${showAdminRibbon || editMode ? 'top-10' : 'top-0'} z-40 bg-[#0b0c0e]/92 backdrop-blur-md border-b border-white/10`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <a href="#top" className="flex items-center gap-3 group">
             <HoodeeBrandLogo className="h-11" />
@@ -2977,9 +3001,6 @@ export default function HomeClient() {
           <div className="flex flex-wrap items-center gap-5">
             <a href="tel:0493717553" className="text-[#f2c3aa] hover:text-white font-mono font-semibold">0493 717 553</a>
             <a href="mailto:sales@hoodee.com.au" className="text-zinc-300 hover:text-white">sales@hoodee.com.au</a>
-            <Link href="/admin" className="text-[#e69a74] hover:text-white font-medium no-print">
-              ← Return to Owner Portal (/admin)
-            </Link>
           </div>
         </div>
       </footer>

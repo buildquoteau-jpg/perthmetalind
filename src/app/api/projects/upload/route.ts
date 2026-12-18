@@ -3,6 +3,7 @@ import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import type { AttachmentKind, LeadAttachment } from '@/domain/types'
 import { updateProject } from '@/server/repos/projectsRepo'
+import { requireAdminAccess } from '@/server/cloudflare/access'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,6 +16,8 @@ const ALLOWED_KINDS: AttachmentKind[] = [
 ]
 
 export async function POST(req: NextRequest) {
+  const auth = await requireAdminAccess(req)
+  if (!auth.ok) return auth.response
   try {
     const form = await req.formData()
     const file = form.get('file')
@@ -40,11 +43,16 @@ export async function POST(req: NextRequest) {
     const contentType = file.type || 'application/octet-stream'
 
     let url: string
-    if (process.env.VERCEL) {
-      // Serverless staging fallback before Cloudflare R2 keys are wired: inline base64 data URI for images/PDFs
+    const isLocalDev =
+      process.env.NODE_ENV !== 'production' &&
+      !process.env.VERCEL &&
+      (req.nextUrl.hostname === 'localhost' || req.nextUrl.hostname === '127.0.0.1')
+
+    if (!isLocalDev) {
+      // Serverless/Cloudflare Workers fallback before R2 keys are wired: inline base64 data URI
       if (buffer.length > 1.8 * 1024 * 1024) {
         return NextResponse.json(
-          { error: 'Staging preview upload limit is 1.8MB until Cloudflare R2 keys are connected.' },
+          { error: 'Direct upload limit is 1.8MB until Cloudflare R2 bucket is connected.' },
           { status: 413 }
         )
       }

@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
           depositPaidAud: paidAud,
           depositPaidDate: new Date().toISOString().slice(0, 10),
           stripeCheckoutSessionId: session.id,
-          logNote: `Stripe AU 50% deposit paid ($${paidAud.toLocaleString()} AUD) — ready for Belmont Workshop PO`,
+          logNote: `Stripe AU 50% deposit paid ($${paidAud.toLocaleString()} AUD) — ready for Booragoon Workshop PO`,
         })
       }
     }

@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getAnalyticsSummary, recordAnalyticsEvent } from '@/server/repos/projectsRepo'
+import { requireAdminAccess } from '@/server/cloudflare/access'
 
 export const dynamic = 'force-dynamic'
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const auth = await requireAdminAccess(req)
+  if (!auth.ok) return auth.response
   try {
     const summary = await getAnalyticsSummary()
     return NextResponse.json(summary, { headers: { 'Cache-Control': 'no-store' } })

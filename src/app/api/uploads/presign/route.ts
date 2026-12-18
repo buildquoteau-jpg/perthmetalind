@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createPresignedUploadUrl, isR2Configured } from '@/server/storage/r2'
+import { requireAdminAccess } from '@/server/cloudflare/access'
 
 export const dynamic = 'force-dynamic'
 
 export async function POST(req: NextRequest) {
+  const auth = await requireAdminAccess(req)
+  if (!auth.ok) return auth.response
   try {
     const body = await req.json()
     const filename = String(body?.filename || 'upload.pdf').replace(/[^a-zA-Z0-9._-]/g, '_')

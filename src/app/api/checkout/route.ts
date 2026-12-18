@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
         {
           demoMode: true,
           message:
-            'STRIPE_SECRET_KEY not configured yet. Once added in Vercel, this creates a live Stripe AU Checkout link (Card + Apple/Google Pay + $3.50-capped PayTo/BECS).',
+            'STRIPE_SECRET_KEY not configured yet. Once added in Cloudflare Workers, this creates a live Stripe AU Checkout link (Card + Apple/Google Pay + $3.50-capped PayTo/BECS).',
           depositAud: Math.round(depositCents / 100),
           referenceCode: project.referenceCode,
         },

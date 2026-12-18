@@ -5,10 +5,13 @@ import {
   listProjects,
   updateProject,
 } from '@/server/repos/projectsRepo'
+import { requireAdminAccess } from '@/server/cloudflare/access'
 
 export const dynamic = 'force-dynamic'
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const auth = await requireAdminAccess(req)
+  if (!auth.ok) return auth.response
   try {
     const data = await listProjects()
     return NextResponse.json(data, { headers: { 'Cache-Control': 'no-store' } })
@@ -19,6 +22,8 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const auth = await requireAdminAccess(req)
+  if (!auth.ok) return auth.response
   try {
     const body = await req.json()
     if (!body?.clientName || typeof body.clientName !== 'string') {
@@ -33,6 +38,8 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  const auth = await requireAdminAccess(req)
+  if (!auth.ok) return auth.response
   try {
     const body = await req.json()
     const id = String(body?.id || '').trim()
@@ -51,6 +58,8 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  const auth = await requireAdminAccess(req)
+  if (!auth.ok) return auth.response
   try {
     const id = req.nextUrl.searchParams.get('id') || ''
     if (!id) return NextResponse.json({ error: 'Project id is required' }, { status: 400 })

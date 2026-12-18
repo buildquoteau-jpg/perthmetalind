@@ -106,6 +106,13 @@ export default function AdminPortalClient({
               Sync
             </button>
             <Link
+              href="/?edit=1"
+              className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-[#b8643c] text-white font-semibold hover:bg-[#9f512c]"
+            >
+              <Edit3 className="w-3.5 h-3.5" />
+              Edit Live Website
+            </Link>
+            <Link
               href="/configure"
               className="hidden sm:inline-flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg bg-white text-zinc-900 font-semibold hover:bg-zinc-200"
             >
@@ -317,14 +324,14 @@ export default function AdminPortalClient({
           <div className="bg-white border border-zinc-200 rounded-2xl p-6 space-y-4 max-w-2xl">
             <h2 className="text-lg font-bold text-zinc-900">Built-In Live Click-to-Edit CMS ($0/mo)</h2>
             <p className="text-xs text-zinc-600 leading-relaxed">
-              Click below to open the live Hoodee homepage and toggle <strong>Edit Website Mode</strong> in the top bar. You can click any headline, paragraph, timeline, or service area to edit inline, swap or upload photos, and reorder or hide sections.
+              The top editor bar is completely hidden from public visitors on <strong>hoodee.com.au</strong>. Click below to open the live homepage with <strong>Edit Website Mode</strong> activated for you — click any text to edit inline, swap or upload photos, reorder or hide sections, and click <strong>Save Live Changes</strong>.
             </p>
             <Link
-              href="/"
+              href="/?edit=1"
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#b8643c] text-white text-xs font-semibold hover:bg-[#9f512c]"
             >
               <Edit3 className="w-4 h-4" />
-              Open Homepage &amp; Click “Edit Website Mode”
+              Launch Live Website Editor
             </Link>
           </div>
         )}

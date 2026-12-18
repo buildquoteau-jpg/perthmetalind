@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getCmsConfig, saveCmsConfig } from '@/server/repos/projectsRepo'
+import { requireAdminAccess } from '@/server/cloudflare/access'
 import type { TeaserEditConfig } from '@/domain/types'
 
 export const dynamic = 'force-dynamic'
@@ -10,6 +11,8 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const auth = await requireAdminAccess(req)
+  if (!auth.ok) return auth.response
   try {
     const body = await req.json()
     if (body?.reset === true) {
@@ -23,7 +26,7 @@ export async function POST(req: NextRequest) {
       hiddenSections: Array.isArray(body?.hiddenSections) ? body.hiddenSections.map(String) : [],
       customVideoUrl: typeof body?.customVideoUrl === 'string' ? body.customVideoUrl : undefined,
       updatedAt: new Date().toISOString(),
-      updatedBy: String(body?.updatedBy || 'David / Melia'),
+      updatedBy: auth.email || String(body?.updatedBy || 'David / Melia'),
     }
     const saved = await saveCmsConfig(config)
     return NextResponse.json({ config: saved })
