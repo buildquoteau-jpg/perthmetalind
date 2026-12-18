@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   BarChart3,
   CheckCircle2,
+  Download,
   Edit3,
   ExternalLink,
   FolderKanban,
@@ -105,6 +106,24 @@ export default function AdminPortalClient({
               <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
               Sync
             </button>
+            <a
+              href="/api/backup?format=csv"
+              download
+              title="Download all CRM leads as an Excel/Google Sheets CSV spreadsheet"
+              className="hidden sm:inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20"
+            >
+              <Download className="w-3.5 h-3.5" />
+              CSV
+            </a>
+            <a
+              href="/api/backup?format=json"
+              download
+              title="Download full Hoodee database & website edits JSON backup"
+              className="hidden sm:inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border border-white/20 text-zinc-200 hover:bg-white/10"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Backup
+            </a>
             <Link
               href="/?edit=1"
               className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-[#b8643c] text-white font-semibold hover:bg-[#9f512c]"
