@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getStripeClient } from '@/server/payments/stripe'
 import { updateProject } from '@/server/repos/projectsRepo'
+import { getServerEnv } from '@/server/cloudflare/env'
 
 export const dynamic = 'force-dynamic'
 
 export async function POST(req: NextRequest) {
-  const stripe = getStripeClient()
-  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET
+  const stripe = await getStripeClient()
+  const webhookSecret = await getServerEnv('STRIPE_WEBHOOK_SECRET')
   if (!stripe || !webhookSecret) {
     return NextResponse.json({ error: 'Stripe webhook not configured' }, { status: 503 })
   }
@@ -16,7 +17,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const rawBody = await req.text()
-    const event = stripe.webhooks.constructEvent(rawBody, sig, webhookSecret)
+    const event = await stripe.webhooks.constructEventAsync(rawBody, sig, webhookSecret)
 
     if (event.type === 'checkout.session.completed') {
       const session = event.data.object

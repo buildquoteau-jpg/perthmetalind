@@ -1,19 +1,24 @@
 import Stripe from 'stripe'
+import { getServerEnv } from '@/server/cloudflare/env'
 
 let _stripe: Stripe | null = null
+let _stripeKey: string | null = null
 
-export function getStripeClient(): Stripe | null {
-  const key = process.env.STRIPE_SECRET_KEY
+export async function getStripeClient(): Promise<Stripe | null> {
+  const key = await getServerEnv('STRIPE_SECRET_KEY')
   if (!key) return null
-  if (!_stripe) {
-    _stripe = new Stripe(key)
+  if (!_stripe || _stripeKey !== key) {
+    _stripe = new Stripe(key, {
+      httpClient: Stripe.createFetchHttpClient(),
+    })
+    _stripeKey = key
   }
   return _stripe
 }
 
 /**
  * Creates a server-verified Stripe Australia Checkout session.
- * Enables domestic cards + Apple/Google Pay + AU BECS Direct Debit ($3.50 cap).
+ * Uses Stripe Dashboard payment methods (Cards, Apple/Google Pay, and PayTo/BECS once enabled).
  */
 export async function createHoodeeDepositCheckout(params: {
   referenceCode: string
@@ -24,14 +29,13 @@ export async function createHoodeeDepositCheckout(params: {
   successUrl: string
   cancelUrl: string
 }) {
-  const stripe = getStripeClient()
+  const stripe = await getStripeClient()
   if (!stripe) return null
 
   return stripe.checkout.sessions.create({
     mode: 'payment',
     currency: 'aud',
     customer_email: params.clientEmail || undefined,
-    payment_method_types: ['card', 'au_becs_debit'],
     line_items: [
       {
         quantity: 1,

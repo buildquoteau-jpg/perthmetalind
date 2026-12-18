@@ -220,9 +220,12 @@ export default function ProjectsCrmTab({
       const data = await res.json()
       if (data.checkoutUrl) {
         window.open(data.checkoutUrl, '_blank', 'noopener,noreferrer')
+        showToast(`Stripe 50% Deposit Checkout opened for ${project.referenceCode}!`)
       } else {
         showToast(
-          `50% Deposit ($${Math.round(project.estimatedTotalAud * 0.5).toLocaleString()} AUD) ready — add STRIPE_SECRET_KEY in Vercel to generate live PayTo/Card link.`
+          data.error ||
+            data.message ||
+            `50% Deposit ($${Math.round(project.estimatedTotalAud * 0.5).toLocaleString()} AUD) ready — add STRIPE_SECRET_KEY in Cloudflare Workers Settings → Variables and secrets.`
         )
       }
     } finally {

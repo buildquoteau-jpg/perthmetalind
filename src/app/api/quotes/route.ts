@@ -9,6 +9,7 @@ import type { HoodWindowSpec } from '@/domain/types'
 import { createProject } from '@/server/repos/projectsRepo'
 import { sendHoodeeEmail } from '@/server/comms/email'
 import { sendAustraliaSms } from '@/server/comms/sms'
+import { getServerEnv } from '@/server/cloudflare/env'
 
 export const dynamic = 'force-dynamic'
 
@@ -66,7 +67,7 @@ export async function POST(req: NextRequest) {
       })
 
       // Fire non-blocking notification alerts if configured
-      const notifyEmail = process.env.HOODEE_NOTIFY_EMAIL
+      const notifyEmail = await getServerEnv('HOODEE_NOTIFY_EMAIL')
       if (notifyEmail) {
         await sendHoodeeEmail({
           to: notifyEmail,
@@ -74,9 +75,10 @@ export async function POST(req: NextRequest) {
           html: `<p>New 3D Estimator quote from <strong>${project.clientName}</strong> (${project.suburbState}) for ${totalUnits} hood(s). Total inc GST: <strong>$${totalIncGstAud.toLocaleString()} AUD</strong>.</p>`,
         }).catch(() => {})
       }
-      if (process.env.HOODEE_ALERT_SMS_NUMBER) {
+      const smsNumber = await getServerEnv('HOODEE_ALERT_SMS_NUMBER')
+      if (smsNumber) {
         await sendAustraliaSms({
-          to: process.env.HOODEE_ALERT_SMS_NUMBER,
+          to: smsNumber,
           body: `HOODEE Quote ${project.referenceCode}: ${project.clientName} (${project.suburbState}) — ${totalUnits} hoods, $${totalIncGstAud.toLocaleString()} inc GST.`,
         }).catch(() => {})
       }
