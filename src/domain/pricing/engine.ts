@@ -128,20 +128,38 @@ export function calculateWindowPrice(params: {
   }
 }
 
-export function estimateAustraliaFreightExGst(totalWeightKg: number, postcode?: string): {
+export function estimateAustraliaFreightExGst(
+  totalWeightKg: number,
+  postcode?: string,
+  options?: { freightMode?: 'deliver' | 'pickup'; residentialTailgate?: boolean }
+): {
   label: string
   costAud: number
 } {
-  const pc = String(postcode || '6104').trim()
+  if (options?.freightMode === 'pickup') {
+    return { label: 'Pickup — 19A Shields Cres, Booragoon WA ($0)', costAud: 0 }
+  }
+  const pc = String(postcode || '6154').trim()
   const skids = Math.max(1, Math.ceil(totalWeightKg / 140))
+  const tailgateAud = options?.residentialTailgate ? 65 : 0
+  const tailgateSuffix = tailgateAud > 0 ? ' + Tailgate' : ''
   // WA Metro (6000–6199)
   if (/^6[01]\d\d$/.test(pc)) {
-    return { label: `Perth Metro Delivery (${skids} flat-pack skid · Belmont WA)`, costAud: skids * 120 }
+    return {
+      label: `Perth Metro Delivery (${skids} flat-pack skid${skids > 1 ? 's' : ''} · Booragoon WA${tailgateSuffix})`,
+      costAud: skids * 120 + tailgateAud,
+    }
   }
   // Regional WA (6200–6999)
   if (/^6[2-9]\d\d$/.test(pc)) {
-    return { label: `Regional WA Flat-Pack Freight (${skids} skid)`, costAud: skids * 240 }
+    return {
+      label: `Regional WA Flat-Pack Freight (${skids} skid${skids > 1 ? 's' : ''}${tailgateSuffix})`,
+      costAud: skids * 240 + tailgateAud,
+    }
   }
   // Interstate Capital & Major Cities (NSW, VIC, QLD, SA, ACT, TAS, NT)
-  return { label: `Australia-Wide Flat-Pack Freight (${skids} skid · Insured)`, costAud: skids * 310 }
+  return {
+    label: `Australia-Wide Flat-Pack Freight (${skids} skid${skids > 1 ? 's' : ''} · Insured${tailgateSuffix})`,
+    costAud: skids * 310 + tailgateAud,
+  }
 }

@@ -36,5 +36,9 @@ export async function sendHoodeeEmail(params: {
     html: params.html,
     replyTo,
   })
+  if (result.error) {
+    console.error('Resend send error:', result.error)
+    return { sent: false, reason: result.error.message || 'Resend rejected email' }
+  }
   return { sent: true, id: result.data?.id }
 }

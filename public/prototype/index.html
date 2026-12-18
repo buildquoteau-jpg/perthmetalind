@@ -580,7 +580,7 @@
             <button onclick="window.print()" class="px-3.5 py-2 rounded-lg border border-[var(--border)] hover:bg-[var(--secondary)] text-xs font-medium">
               Print / Save PDF
             </button>
-            <button onclick="simulateQuoteSend()" class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-xs font-semibold">
+            <button id="btnRequestQuote" onclick="submitFormalQuote()" class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 disabled:opacity-50 text-xs font-semibold">
               Request Formal Quote
             </button>
           </div>
@@ -647,14 +647,19 @@
         <div class="text-[var(--muted-foreground)]">Supports PDF, PNG, JPG, DWG, XLSX up to 25 MB</div>
         <input type="file" id="planFileInput" class="text-xs mt-2" />
       </div>
-      <div class="grid grid-cols-2 gap-2.5 text-xs">
-        <input type="text" placeholder="Name / Architect / Builder *" class="px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)]" />
-        <input type="email" placeholder="Email Address *" class="px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)]" />
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+        <input id="planLeadName" type="text" placeholder="Name / Architect / Builder *" class="px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)]" />
+        <input id="planLeadEmail" type="email" placeholder="Email Address *" class="px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)]" />
       </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+        <input id="planLeadPhone" type="tel" placeholder="Phone Number" class="px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)]" />
+        <input id="planLeadNotes" type="text" placeholder="Project suburb or quick notes (optional)" class="px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)]" />
+      </div>
+      <div id="planConfirmMsg" class="text-xs font-medium min-h-[1rem]"></div>
       <div class="flex justify-end gap-2">
         <button onclick="closeModal('uploadModal')" class="px-3 py-2 text-xs rounded-lg border border-[var(--border)]">Cancel</button>
-        <button onclick="alert('Prototype demo: In production this emails the attached plans straight to sales@hoodee.com.au.'); closeModal('uploadModal');"
-          class="px-4 py-2 text-xs rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold">
+        <button id="btnSubmitPlans" onclick="submitPlanUpload()"
+          class="px-4 py-2 text-xs rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 disabled:opacity-50 font-semibold">
           Submit Plans for Quote
         </button>
       </div>
@@ -1922,18 +1927,180 @@ function openQuoteModal() {
       <div class="flex justify-between text-sm font-bold pt-1.5 border-t border-[var(--border)]"><span>Indicative Total (inc GST)</span><span>$${grandInc.toLocaleString()}</span></div>
     </div>
   `;
-  document.getElementById('leadConfirmMsg').textContent = '';
+  const msgEl = document.getElementById('leadConfirmMsg');
+  msgEl.textContent = '';
+  msgEl.className = 'text-xs text-[var(--success)] font-medium';
+  const btn = document.getElementById('btnRequestQuote');
+  if (btn) {
+    btn.disabled = false;
+    btn.textContent = 'Request Formal Quote';
+  }
   document.getElementById('quoteModal').classList.remove('hidden');
 }
 
-function simulateQuoteSend() {
+async function submitFormalQuote() {
   const name = document.getElementById('leadName').value.trim();
   const email = document.getElementById('leadEmail').value.trim();
-  if (!name || !email) { document.getElementById('leadConfirmMsg').textContent = 'Please enter your name and email to demo submission.'; return; }
-  document.getElementById('leadConfirmMsg').textContent = `✓ Full window schedule packaged for ${name} (${email}) — ready to route to sales@hoodee.com.au!`;
+  const phone = document.getElementById('leadPhone').value.trim();
+  const msgEl = document.getElementById('leadConfirmMsg');
+  const btn = document.getElementById('btnRequestQuote');
+
+  if (!name || !email || !email.includes('@')) {
+    msgEl.className = 'text-xs text-red-400 font-medium';
+    msgEl.textContent = 'Please enter your name and a valid email address.';
+    return;
+  }
+
+  const fin = FINISHES.find(f => f.id === state.finish) || FINISHES[0];
+  const freightMode = document.getElementById('selFreightMode')?.value || 'deliver';
+  const postcode = (document.getElementById('inpPostcode')?.value || '').trim();
+  const residentialTailgate = Boolean(document.getElementById('chkResidential')?.checked);
+
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Sending Quote...';
+  }
+  msgEl.className = 'text-xs text-[var(--muted-foreground)] font-medium';
+  msgEl.textContent = 'Saving your window schedule and sending confirmation...';
+
+  try {
+    const res = await fetch('/api/quotes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        submissionType: '3d_quote',
+        clientName: name,
+        email,
+        phone,
+        profile: state.profile,
+        orientation: state.orientation,
+        flange: state.flange,
+        frontEdge: state.frontEdge,
+        finishName: fin.name,
+        isPremiumFinish: fin.tier === 'premium',
+        freightMode,
+        postcode,
+        residentialTailgate,
+        windows: state.windows,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || 'Could not submit quote right now. Please try again.');
+    }
+    const ref = data.referenceCode ? ` #${data.referenceCode}` : '';
+    msgEl.className = 'text-xs text-[var(--success)] font-medium';
+    msgEl.textContent = `✓ Formal Quote${ref} sent! Confirmation emailed to ${email} and logged directly for David at Hoodee Booragoon.`;
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = `Quote${ref} Sent ✓`;
+    }
+  } catch (err) {
+    msgEl.className = 'text-xs text-red-400 font-medium';
+    msgEl.textContent = err?.message || 'Unable to send quote — please call 0493 717 553 or email sales@hoodee.com.au.';
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Request Formal Quote';
+    }
+  }
 }
+
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Failed to read file'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function submitPlanUpload() {
+  const name = document.getElementById('planLeadName').value.trim();
+  const email = document.getElementById('planLeadEmail').value.trim();
+  const phone = document.getElementById('planLeadPhone').value.trim();
+  const notes = document.getElementById('planLeadNotes').value.trim();
+  const fileInput = document.getElementById('planFileInput');
+  const msgEl = document.getElementById('planConfirmMsg');
+  const btn = document.getElementById('btnSubmitPlans');
+
+  if (!name || !email || !email.includes('@')) {
+    msgEl.className = 'text-xs text-red-400 font-medium';
+    msgEl.textContent = 'Please enter your name and a valid email address.';
+    return;
+  }
+
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Submitting...';
+  }
+  msgEl.className = 'text-xs text-[var(--muted-foreground)] font-medium';
+  msgEl.textContent = 'Uploading your enquiry to Hoodee Booragoon...';
+
+  try {
+    let planAttachment = null;
+    const file = fileInput?.files?.[0];
+    if (file) {
+      if (file.size <= 1_800_000) {
+        const dataUrl = await readFileAsDataUrl(file);
+        planAttachment = {
+          filename: file.name,
+          contentType: file.type || 'application/octet-stream',
+          sizeBytes: file.size,
+          dataUrl,
+        };
+      } else {
+        planAttachment = {
+          filename: file.name,
+          contentType: file.type || 'application/octet-stream',
+          sizeBytes: file.size,
+        };
+      }
+    }
+
+    const res = await fetch('/api/quotes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        submissionType: 'plan_upload',
+        clientName: name,
+        email,
+        phone,
+        notes,
+        planAttachment,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || 'Could not submit plans right now.');
+    }
+    const ref = data.referenceCode ? ` #${data.referenceCode}` : '';
+    msgEl.className = 'text-xs text-[var(--success)] font-medium';
+    msgEl.textContent = `✓ Plans enquiry${ref} submitted! Confirmation emailed to ${email} and logged for David.`;
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = `Submitted${ref} ✓`;
+    }
+  } catch (err) {
+    msgEl.className = 'text-xs text-red-400 font-medium';
+    msgEl.textContent = err?.message || 'Unable to submit plans — please email sales@hoodee.com.au.';
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Submit Plans for Quote';
+    }
+  }
+}
+
 function openFormulaModal() { document.getElementById('formulaModal').classList.remove('hidden'); }
-function openUploadModal() { document.getElementById('uploadModal').classList.remove('hidden'); }
+function openUploadModal() {
+  const msgEl = document.getElementById('planConfirmMsg');
+  if (msgEl) msgEl.textContent = '';
+  const btn = document.getElementById('btnSubmitPlans');
+  if (btn) {
+    btn.disabled = false;
+    btn.textContent = 'Submit Plans for Quote';
+  }
+  document.getElementById('uploadModal').classList.remove('hidden');
+}
 function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 
 // Preload David's teaser hero background for the 3D viewport
